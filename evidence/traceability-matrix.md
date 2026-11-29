@@ -18,4 +18,3 @@
 | R15 vault | T22 | Deferred P1 |
 | R16 hosted/manual | T20,T21 | Deployment not performed |
 | R17 run history | T16,T24 | Documented; not tested |
-

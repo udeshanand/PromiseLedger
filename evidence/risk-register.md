@@ -12,4 +12,3 @@
 | RSK-08 | Signed URL usable after revocation until expiry | Medium | 60s TTL, warn and minimize issuance | Accepted residual |
 | RSK-09 | Privileged DB actor rewrites audit chain | Medium | External signed checkpoints; not tamper-proof | Open design detail |
 | RSK-10 | Render sleep/cold start affects demo and synchronous calls | Medium | Measure, clear loading behavior; no fake keepalive | Open |
-
