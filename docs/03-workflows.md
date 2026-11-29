@@ -229,3 +229,32 @@ stateDiagram-v2
  PENDING_CORRECTION_APPROVAL --> REPORTED: both approve exact replacement
  CONFIRMED --> [*]
 ```
+
+```mermaid
+flowchart LR
+ subgraph Untrusted[User-controlled boundary]
+  B[Browsers]
+  U[Uploaded files and imported text]
+ end
+ subgraph PromiseLedger[Application trust boundary]
+  N[Next.js UI]
+  G[Go API: auth, membership, validation]
+  Q[Deterministic domain services]
+  P[Parser and AI output validator]
+ end
+ subgraph DataBoundary[Restricted data services]
+  D[(PostgreSQL with restricted role/RLS)]
+  S[Private object storage]
+ end
+ subgraph External[External processors]
+  X[Consented Gemini/OpenAI]
+  O[Local Ollama only in local mode]
+ end
+ B --> N --> G --> Q
+ U --> G
+ G --> P --> Q
+ Q --> D
+ G --> S
+ P -->|only after both consents and requester confirmation| X
+ P -->|local deployment only| O
+```

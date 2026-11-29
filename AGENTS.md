@@ -17,3 +17,13 @@ Read README.md and all docs before work. Start with a repository inventory and r
 - External processing of shared content requires both parties' recorded consent for the provider and explicit requester confirmation; revoke consent for future calls. Minimize payloads; never send secrets or unrelated evidence.
 - Fixed provider endpoints; disable Ollama in cloud. No arbitrary user URLs. Treat provider responses as untrusted.
 - Target Vercel frontend, Render Go API and Supabase Auth/Postgres/private Storage over TLS. Exact CORS origins; no reliance on always-running workers. Read docs/10-deployment.md.
+
+## Foundation v1.2 accepted refinements (2026-11-29)
+- Foundation v1.2 is the current proposed baseline; see README.md and docs/01–11. Do not maintain competing baselines.
+- Either party may create and select their agreement-specific role; backend derives the opposite role. Exactly one CLIENT and PROVIDER; no self-invite, role transfer or counterparty replacement in P0.
+- Draft versions are editable; proposed versions immutable. Hash approvals bind agreement/version/hash/member. One active version and one open amendment. Amendments alter only pending obligations with no submission/evidence/payment; removed terms are superseded, never deleted. Other work is new obligations.
+- Disputed payment records are immutable. Corrections are linked replacement records approved by both parties; only confirmed amounts count. Payment transfers remain out of scope.
+- Private documents/evidence require membership check and 60-second signed downloads. Issued URLs remain usable until expiry. P0 report is downloadable printable HTML with browser PDF export.
+- Hackathon data is synthetic and demo notice required. Do not unilaterally delete approved versions or referenced evidence. Account deletion must preserve shared-record integrity; real customer use is gated on privacy/retention review.
+- Local setup uses hosted Supabase and is not offline. Manual, Ollama-local, Gemini BYOK and OpenAI BYOK are the only P0 modes. Requester-only AI run history; explicit provenance-preserving artifact sharing.
+- Phase 0 is the only currently authorized phase. Do not begin Phase 1 unless a later explicit phase prompt authorizes it. See docs/11-phase-0.md for actual checks and blockers.
