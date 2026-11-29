@@ -1,5 +1,5 @@
 # Agent operating contract
-Read README.md and all docs before work. Start with a repository inventory and report conflicts, assumptions and blockers. Do not implement until the user provides the phase prompt. Treat docs as proposed baseline; obtain approval for material scope or architecture changes and record ADRs.
+Read README.md, all docs, relevant evidence and Git history before work. Start with a repository inventory and report conflicts, assumptions and blockers. Treat Foundation v1.2 as the approved baseline; obtain authorization for material scope or architecture changes and record ADRs. Phase 1 was explicitly authorized on 2026-11-29; Phase 2 and later phases remain unauthorized.
 - One Go modular monolith, Next.js UI, PostgreSQL; no microservices, platform-funded LLM calls or mandatory cloud inference.
 - AI proposes; humans approve; deterministic services execute. Never allow model output to mutate domain records directly.
 - Both parties share one agreement; authorization is scoped to membership and party role, not global client/freelancer identity.
@@ -11,12 +11,19 @@ Read README.md and all docs before work. Start with a repository inventory and r
 - Update docs and evidence for each completed phase. Record actual model/effort, rationale, verification and failures; never infer unavailable metadata.
 - Stop at phase boundary with changed files, tests, remaining risks and next recommended action.
 
-## AI and deployment constraints (v1.1)
+## AI and deployment constraints (Foundation v1.2)
 - Local Ollama is server-configured; cloud uses requesting user's BYOK only. Never borrow counterparty credentials or silently switch providers. Manual mode always available.
 - P0 keys are request-only, held in memory for the request; no browser persistence, database storage, logs or job payloads. P1 encrypted vault requires explicit opt-in and security gate.
 - External processing of shared content requires both parties' recorded consent for the provider and explicit requester confirmation; revoke consent for future calls. Minimize payloads; never send secrets or unrelated evidence.
 - Fixed provider endpoints; disable Ollama in cloud. No arbitrary user URLs. Treat provider responses as untrusted.
 - Target Vercel frontend, Render Go API and Supabase Auth/Postgres/private Storage over TLS. Exact CORS origins; no reliance on always-running workers. Read docs/10-deployment.md.
+
+## Phase 1 boundary
+- Phase 1 establishes the app foundation only. Foundational tables and reusable utilities do not mean that agreement, invitation, approval, amendment, obligation, payment, evidence or AI workflows are implemented.
+- Do not create real Supabase users or mutate cloud data during connectivity checks. Read-only checks require an authorized development project; never use production credentials for tests.
+- Do not commit `.env` files, generated uploads, local model artifacts or private reports. Keep all public demonstration content synthetic.
+- Record actual commands and outcomes in `evidence/phase-1/`; mark missing live checks BLOCKED or NOT RUN. Do not claim CI or browser results based on local mocks.
+- Stop at the Phase 1 boundary and wait for explicit authorization before Phase 2.
 
 ## Foundation v1.2 accepted refinements (2026-11-29)
 - Foundation v1.2 is the current proposed baseline; see README.md and docs/01–11. Do not maintain competing baselines.
@@ -26,4 +33,4 @@ Read README.md and all docs before work. Start with a repository inventory and r
 - Private documents/evidence require membership check and 60-second signed downloads. Issued URLs remain usable until expiry. P0 report is downloadable printable HTML with browser PDF export.
 - Hackathon data is synthetic and demo notice required. Do not unilaterally delete approved versions or referenced evidence. Account deletion must preserve shared-record integrity; real customer use is gated on privacy/retention review.
 - Local setup uses hosted Supabase and is not offline. Manual, Ollama-local, Gemini BYOK and OpenAI BYOK are the only P0 modes. Requester-only AI run history; explicit provenance-preserving artifact sharing.
-- Phase 0 is the only currently authorized phase. Do not begin Phase 1 unless a later explicit phase prompt authorizes it. See docs/11-phase-0.md for actual checks and blockers.
+- Phase authorization is per explicit user prompt. Phase 1 was explicitly authorized on 2026-11-29; do not start later product phases until separately authorized. See docs/11-phase-0.md for unresolved Phase 0 checks.

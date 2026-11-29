@@ -1,5 +1,5 @@
 # HLD and architecture decisions
-**Baseline:** Foundation v1.2. Decisions are proposed until implementation; see docs/11-phase-0.md.
+**Baseline:** Foundation v1.2. Phase 1 implementation is in progress; runtime claims and blockers are tracked in docs/12-phase-1.md.
 ```mermaid
 flowchart TD
  C[Client browser] --> W[Next.js UI]
@@ -19,6 +19,8 @@ flowchart TD
 ```
 ## Component boundaries
 Go packages: auth, agreements, invitations, commitments, evidence, payments, risk, audit, reports, ai, persistence. HTTP handlers validate DTOs; services enforce authorization and transitions; repositories use explicit transactions. Frontend never writes domain tables directly. Use REST polling/refetch after mutations; no realtime infrastructure required.
+
+Phase 1 currently implements Go packages for config, auth/JWKS, agreement-scoped authorization, database/migrations, canonical hashing, audit, idempotency, private storage adapters, and the HTTP platform/profile route. Agreement, invitation, obligation, payment, AI, report and risk service workflows remain planned. The trusted runtime DB login inherits grants from the non-login `promiseledger_app` role and does not bypass RLS; the service layer remains the authorization boundary. Browser clients receive no direct domain-table grants.
 ## Deployment
 See docs/10-deployment.md for local and hosted diagrams, configuration and release gates. Supabase Auth is the selected identity baseline in both modes; use separate development and demo projects where quotas permit. Local Go connects to Ollama; hosted Go uses BYOK or manual mode. Never expose local Ollama publicly.
 ## ADRs

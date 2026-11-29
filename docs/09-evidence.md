@@ -14,12 +14,12 @@ User-provided rubric: lifecycle 30, capability fit 25, model discipline 20, work
 Use low effort for straightforward edits, medium for routine implementation, high for concurrency/security/architecture; choose actual available models and record why. Do not manufacture a bug or evidence. Record human decisions and agent mistakes. Store sanitized excerpts, not secrets or private transcripts.
 ## Log template
 Date | stage | task ID | actual model | actual effort | reason | prompt reference | commit | tool/capability | result | verification | human decision | limitations.
-## Traceability starter
-R01→T01,T02,T03; R02→T04; R03→T05; R04→T06; R05→T07; R06→T08; R07→T09; R08→T10; R09→T11; R10→T04,T12. Add commit and evidence links during implementation. All status currently NOT STARTED.
+## Traceability
+The expanded requirement-to-verification matrix is maintained in `evidence/traceability-matrix.md`. Phase 1 checks and blockers are recorded under `evidence/phase-1/`; that evidence does not claim full product workflow coverage.
 ## Submission narrative
 Show real two-party flow, AI extraction with source evidence, fallback, unauthorized access denial, actual CI result and model-effort tradeoff. No fabricated scoring prediction. Public repository must contain AGENTS.md, commit history and evidence index. Verify official form and rules before submission.
 
 ## v1.1 evidence extensions
 R13→T16,T18,T19,T24; R14→T17,T23; R15→T22; R16→T20,T21; R17→T16,T24. Capture provider adapter decision, consent denial, real Ollama benchmark, cloud connectivity if key available, sanitized error tests, hosted HTTPS smoke test, deployment logs and CI run links. Record cold start observations and actual release URL only after deployment. Never capture credentials in screenshots or transcripts. All new requirements remain NOT STARTED.
 
-Phase 0 evidence files are under `evidence/`. Record unavailable model/effort as UNKNOWN; this report does not claim access to hidden runtime metadata. Record every command and its actual output/result. No inference, cloud connectivity, deployment, migration, Mermaid rendering or tests are claimed unless directly observed.
+Phase 0 history is under `evidence/phase-0/`; Phase 1 work is under `evidence/phase-1/`. Record unavailable model/effort as UNKNOWN; do not infer hidden runtime metadata. Record commands and actual outcomes. The Phase 1 public Auth metadata check is read-only and is not user-authentication or database connectivity evidence. No migration, CI, Storage, browser or inference result is claimed unless directly observed.
