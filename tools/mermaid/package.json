@@ -1,0 +1,11 @@
+{
+  "name": "promiseledger-mermaid-validation",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "validate": "node validate.mjs"
+  },
+  "devDependencies": {
+    "@mermaid-js/mermaid-cli": "12.2.0"
+  }
+}
