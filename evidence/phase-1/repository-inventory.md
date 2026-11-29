@@ -12,4 +12,4 @@ Added/updated: `.github/workflows/ci.yml`; `backend/` Go module, API bootstrap, 
 
 Ignored local `backend/.env` and `frontend/.env` files were present. `git check-ignore` confirmed both are ignored; `git ls-files --error-unmatch` confirmed neither is tracked. Their values were not copied to this inventory or evidence. Dependency directories and generated build outputs are ignored. No remote repository, deployment or Phase 2 code was created.
 
-The local Git identity was configured and left unchanged; branch is `feature/phase-1-foundation`. Commit IDs are recorded after the local documentation/implementation commits are made.
+The local Git identity was configured and left unchanged; branch is `feature/phase-1-foundation`. Local commits: `0ccf932 docs: record Phase 1 foundation and verification`; `a94a32e feat: establish PromiseLedger Phase 1 foundation`. Both Phase 0 commits remain ancestors and were not rewritten.

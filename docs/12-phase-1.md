@@ -81,3 +81,5 @@ Local Go unit tests, `go vet`, build, frontend lint/typecheck/tests/build, and M
 Before Phase 1 can be considered complete, run the integration suite on a disposable dedicated PostgreSQL instance, verify the migration and runtime role/RLS behavior, configure an authorized synthetic Supabase test account and redirects, perform the real browser auth/profile/session/logout flow, and verify the private bucket/signing policy with a synthetic object. Run CI on GitHub after remote publication is separately authorized. Ollama inference and exact event verification are independent outstanding Phase 0 checks.
 
 Phase 1 therefore remains **PARTIALLY COMPLETE**, not COMPLETE. Work may continue only within Phase 1 until a separate authorization starts Phase 2.
+
+Local branch: `feature/phase-1-foundation`. Documentation/evidence commit: `0ccf932`. Application foundation commit: `a94a32e`. Phase 0 commits were preserved; no remote push was made.
