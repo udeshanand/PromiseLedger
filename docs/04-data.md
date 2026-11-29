@@ -1,5 +1,5 @@
 # Data model and ERD
-**Baseline:** Foundation v1.2; logical constraints are normative design requirements, not executable migrations.
+**Baseline:** Foundation v1.2. `backend/internal/database/migrations/0001_foundation.sql` is the executable Phase 1 foundation migration; the remaining product workflows and their transaction services are still proposed contracts.
 ```mermaid
 erDiagram
  AGREEMENTS ||--o{ MEMBERSHIPS : has
@@ -12,6 +12,8 @@ erDiagram
  OBLIGATIONS ||--o{ SUBMISSIONS : receives
  SUBMISSIONS ||--o{ EVIDENCE : includes
  OBLIGATIONS ||--o{ PAYMENTS : settles
+ PAYMENTS ||--o{ CORRECTION_APPROVALS : requires
+ MEMBERSHIPS ||--o{ CORRECTION_APPROVALS : approves
  AGREEMENTS ||--o{ AUDIT_EVENTS : records
  AGREEMENTS ||--o{ DOCUMENTS : imports
  AGREEMENTS ||--o{ DISPUTES : records
@@ -20,7 +22,7 @@ erDiagram
 | Table | Key fields and constraints |
 |---|---|
 | profiles | id = auth subject, display_name |
-| agreements | id, title, currency INR, state, active_version_id nullable, created_at, revision counter |
+| agreements | id, title, currency INR, state, active_version_id nullable, created_at, revision counter; deferred composite FK requires creator membership in same agreement |
 | memberships | agreement_id, user_id, party CLIENT/PROVIDER; unique agreement+party and agreement+user |
 | invitations | agreement_id, intended_email, party, token_digest unique, expires_at, consumed_at, revoked_at |
 | versions | agreement_id, version_no unique per agreement, parent_id, change_type INITIAL/AMENDMENT, state DRAFT/PROPOSED/ACTIVE/SUPERSEDED/REJECTED/WITHDRAWN, canonical_schema_version, canonical_json, content_hash, author_id, created_at; editable only while DRAFT, immutable from PROPOSED onward |
@@ -29,15 +31,18 @@ erDiagram
 | obligations | agreement_id, term_id, stable_term_key, state, accepted_at; unique agreement+stable_term_key for active obligations |
 | submissions | obligation_id, author_id, revision_no, note, submitted_at, decision, reviewed_by, reviewed_at, reason |
 | evidence | agreement_id, submission_id, private_object_key, original_filename, sha256, size_bytes, media_type, uploaded_by, uploaded_at |
-| payments | agreement_id, obligation_id, reported_by, amount_minor >0, currency, reference, state, confirmed_by, confirmed_at, replacement_of_payment_id nullable, idempotency_key |
-| correction_approvals | payment_id (replacement), agreement_id, user_id, amount_minor, currency, request_hash, approved_at; unique replacement+user |
+| payments | agreement_id, obligation_id, reported_by, amount_minor 1..2^53-1, currency INR, reference, state, confirmed_by/at, disputed_by/at, replacement_of_payment_id, correction_request_hash |
+| correction_approvals | payment_id (replacement), agreement_id, user_id, request_hash, approved_at; unique replacement+user; both approvals bind the same canonical request hash |
 | documents | agreement_id, object_key, original_filename, media_type, size_bytes, sha256, parser_status, uploaded_by, uploaded_at |
 | disputes | agreement_id, related_record_id, opened_by, reason, status, resolution |
 | audit_events | agreement_id, sequence_no, actor_id, action, entity_type, entity_id, request_id, payload_schema_version, metadata_json, occurred_at, prev_hash, event_hash; unique agreement+sequence_no |
 | idempotency_keys | actor_id, operation, key, request_fingerprint, sanitized_response_metadata, expires_at; unique actor+operation+key; 24h TTL |
 ## Invariants
-Every child record belongs to same agreement via composite foreign keys or validated transactional joins. No global client/provider role. Version JSON uses deterministic canonical serialization; hash covers terms and party identifiers. Approvals cannot be reused across versions. Lock agreement row on activation, amendment and close. Enforce latest proposed version check and optimistic revision; reject stale approvals. Stable term keys preserve obligation history; amendments only modify pending, unsubmitted and unpaid obligations; other changes require explicit corrective workflow outside MVP. Confirmed sum cannot exceed agreed amount; lock obligation on confirmation. Review/payment deadlines derive from submission/acceptance timestamps and approved offsets. Advance modeled as separate obligation with explicit acceptance condition. Use UTC and display local timezone.
-Indexes: memberships(user_id), versions(agreement_id,version_no), obligations(agreement_id,state), terms(due_at), payments(obligation_id,state), audit_events(agreement_id,sequence_no). Enable RLS for exposed tables; deny browser domain writes; backend restricted DB role plus service membership checks. Migration SQL and RLS policies are implementation deliverables, not included as executable code here.
+Every child record belongs to the same agreement through composite foreign keys. No global client/provider role. Version JSON uses deterministic canonical serialization; approvals bind the version content hash. Draft terms may change; a trigger rejects term edits after proposal. The version trigger freezes proposed content and permits only documented lifecycle transitions. One active version and one open amendment are protected by partial unique indexes; the active pointer has a deferred composite FK and consistency triggers. Optimistic revision checks and aggregate locking remain service transaction requirements. Stable term keys preserve obligation history; superseded rows are retained.
+
+Payment rows use integer paise, INR and a safe-integer upper bound compatible with the canonical JSON number profile. The payment guard permits only `REPORTED → CONFIRMED|DISPUTED` and `PENDING_CORRECTION_APPROVAL → REPORTED`, requires the CLIENT to report a normal payment, allows either member to request a linked correction, binds PROVIDER confirmation/dispute roles, verifies correction approvals from both agreement parties, rejects correction branches from non-disputed records, and serializes confirmed-total checks per obligation. Confirmed totals cannot exceed the originating term amount. Confirmed and disputed payment rows cannot be rewritten or deleted. Service transactions still must use idempotency and keep business changes and audit appends atomic.
+
+Indexes include memberships(user_id), versions(agreement_id,version_no), obligations(agreement_id,state), terms(due_at), payments(obligation_id,state), and audit_events(agreement_id,sequence_no). RLS is enabled; direct browser roles receive no domain table privileges. The trusted non-login `promiseledger_app` role does not bypass RLS. Its transaction-local actor setting limits rows to that actor's agreements; the Go service remains responsible for role authorization. The security-definer RLS helper is scoped to the actor's own agreement membership. Migration execution has not yet been verified against a live PostgreSQL instance.
 Audit hash chain is tamper-evident only relative to trusted checkpoints; a privileged DB operator could rewrite history. Restrict update/delete and export checkpoint hashes. No blockchain claim.
 
 ## AI schema additions
@@ -67,7 +72,7 @@ Use composite unique keys and foreign keys carrying `agreement_id` through child
 
 Obligations use `(agreement_id,stable_term_key,instance_no)` identity. Removed eligible obligations transition to `SUPERSEDED` and remain; an active-only partial unique index on `(agreement_id,stable_term_key)` excludes superseded rows. Amendments may affect only pending obligations with no submissions, evidence or payments. Payment rows store currency and positive integer minor units; currency must match the approved obligation/agreement currency. A transaction locks the obligation and ensures confirmed totals do not exceed its approved amount. Payment rows are immutable after reporting; disputed records remain immutable historical records. A correction is a linked replacement payment row, with state `PENDING_CORRECTION_APPROVAL` until both client and provider approve its exact amount/currency/request hash, then `REPORTED` for provider confirmation/dispute. The original is not mutated; `replacement_of_payment_id` expresses succession. Only confirmed records count. Client reports; provider confirms/disputes; both approve correction. Duplicate commands use idempotency and business constraints.
 
-Idempotency uniqueness is `(actor_id,operation,key)` with request fingerprint and sanitized response metadata, 24-hour expiry. Same key/fingerprint returns original result; a different fingerprint is 409. Expiry never removes permanent business uniqueness. Agreement revision is checked optimistically and again after row lock. Audit insertion is in the same transaction as its domain mutation; application role is append-only.
+Idempotency uniqueness is `(actor_id,operation,key)` with request fingerprint and sanitized response metadata, 24-hour expiry. Same key/fingerprint returns original result; a different fingerprint is 409. Expired keys are lazily replaceable on reuse; a bounded maintenance cleanup helper uses `SKIP LOCKED`; no scheduled worker is required or implemented. Expiry never removes permanent business uniqueness. Agreement revision is checked optimistically and again after row lock. Audit insertion is in the same transaction as its domain mutation; application role is append-only.
 
 ## Canonical content and audit hashing
 Agreement content uses schema version `1` and RFC 8785 JSON Canonicalization Scheme (JCS) over a versioned payload: agreement ID, currency, party role identifiers, ordered terms, stable keys, descriptions, acceptance criteria, UTC RFC 3339 timestamps, integer minor-unit amounts, and approved timing offsets. Exclude approvals, approval/database timestamps, actor display names and mutable UI fields; title is excluded unless treated as an approved term. Preserve meaningful array order; otherwise sort by stable key. Normalize strings to Unicode NFC before JCS. SHA-256 is over UTF-8 canonical bytes, lowercase hex. Store canonical schema version with hash. Verify by re-canonicalizing immutable payload and comparing digest before approval/activation/export; reject unsupported schema versions. Future versions require explicit compatibility readers and golden fixtures; never silently rehash old versions. Golden fixtures and expected digests are required tests before implementation.

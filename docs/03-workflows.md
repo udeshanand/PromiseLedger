@@ -1,5 +1,5 @@
 # Workflow and sequence diagrams
-**Baseline:** Foundation v1.2. Mermaid is source-reviewed; rendering is not claimed unless recorded in docs/11-phase-0.md.
+**Baseline:** Foundation v1.2. Mermaid source and rendering results are recorded in `evidence/phase-1/mermaid-validation.md`.
 ## Invitation and approval
 ```mermaid
 sequenceDiagram
@@ -151,10 +151,10 @@ sequenceDiagram
  M->>A: Create agreement with own CLIENT/PROVIDER role
  A->>D: Create draft and derive opposite vacant role
  M->>A: Invite verified email
- A->>D: Store token digest and expiry; return raw token once
+ A->>D: Store token digest and expiry, then return raw token once
  M-->>C: Share copied invite link
  C->>A: Redeem while authenticated and email verified
- A->>D: Lock invite/agreement; validate vacancy and non-self; consume + add membership atomically
+ A->>D: Lock invite/agreement, validate vacancy and non-self, then consume + add membership atomically
 ```
 
 ```mermaid
@@ -163,10 +163,10 @@ sequenceDiagram
  participant A as API
  participant D as Database
  U->>A: Propose amendment with expected revision and active parent
- A->>D: Lock agreement; reject if open amendment exists; store immutable proposal
+ A->>D: Lock agreement, reject if an open amendment exists, and store the immutable proposal
  U->>A: Approve exact version ID/hash
- A->>D: Record approval; verify both members approved exact hash
- A->>D: Supersede only pending obligations with no activity; update pointer/revision/audit atomically
+ A->>D: Record approval and verify both members approved the exact hash
+ A->>D: Supersede only pending obligations with no activity, then update pointer/revision/audit atomically
  A-->>U: New active version
 ```
 
@@ -179,12 +179,12 @@ sequenceDiagram
  C->>A: Report payment
  A->>D: Store immutable REPORTED record
  F->>A: Confirm or dispute with idempotency key
- A->>D: Lock obligation; validate currency and confirmed cap; append audit
+ A->>D: Lock obligation, validate currency and confirmed cap, then append audit
  F->>A: Propose correction to disputed record
  A->>D: Create linked immutable replacement pending both approvals
  C->>A: Approve exact replacement amount/currency/hash
  F->>A: Approve exact replacement amount/currency/hash
- A->>D: Set replacement to REPORTED; original remains DISPUTED
+ A->>D: Set replacement to REPORTED, while original remains DISPUTED
 ```
 
 ```mermaid
@@ -216,7 +216,7 @@ sequenceDiagram
  A->>D: Recheck membership and both active consents
  A->>A: Dispatch minimized payload
  M2->>A: Revoke consent
- A->>D: Record revocation; deny future dispatches
+ A->>D: Record revocation and deny future dispatches
  Note over A,D: Data already transmitted cannot be recalled
 ```
 
