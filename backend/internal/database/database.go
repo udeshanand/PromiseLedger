@@ -47,6 +47,10 @@ func NewPool(ctx context.Context, databaseURL string) (*pgxpool.Pool, error) {
 }
 
 func RunMigrations(ctx context.Context, pool *pgxpool.Pool) error {
+	return runMigrations(ctx, pool, migrationFiles)
+}
+
+func runMigrations(ctx context.Context, pool *pgxpool.Pool, files fs.FS) error {
 	conn, err := pool.Acquire(ctx)
 	if err != nil {
 		return errors.New("could not acquire migration connection")
@@ -66,13 +70,13 @@ func RunMigrations(ctx context.Context, pool *pgxpool.Pool) error {
 	if _, err = conn.Exec(ctx, `DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='anon') THEN EXECUTE 'REVOKE ALL ON public.schema_migrations FROM anon'; END IF; IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='authenticated') THEN EXECUTE 'REVOKE ALL ON public.schema_migrations FROM authenticated'; END IF; END $$`); err != nil {
 		return fmt.Errorf("restrict migration ledger access: %w", err)
 	}
-	entries, err := fs.Glob(migrationFiles, "migrations/*.sql")
+	entries, err := fs.Glob(files, "migrations/*.sql")
 	if err != nil {
 		return err
 	}
 	sort.Strings(entries)
 	for _, name := range entries {
-		body, err := migrationFiles.ReadFile(name)
+		body, err := fs.ReadFile(files, name)
 		if err != nil {
 			return err
 		}

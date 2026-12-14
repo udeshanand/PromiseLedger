@@ -1,0 +1,46 @@
+import { beforeEach, expect, it, vi } from "vitest";
+import { render, screen } from "@testing-library/react";
+import AgreementPage from "./page";
+
+const api = vi.fn();
+vi.mock("next/navigation", () => ({ useParams: () => ({ id: "synthetic-agreement" }), useRouter: () => ({ replace: vi.fn() }) }));
+vi.mock("@/components/auth-provider", () => ({ useAuth: () => ({ loading: false, session: { access_token: "synthetic-token", user: { id: "synthetic-member" } } }) }));
+vi.mock("@/lib/api", () => ({ api: (...args: unknown[]) => api(...args), apiForm: vi.fn(), apiHTML: vi.fn() }));
+
+const oldTerms = [
+  { stable_term_key: "changed", description: "Old scope", acceptance_criteria: ["Old criterion"], due_at: null, review_days: 2, payment_due_days: 3, amount_minor: 10000 },
+  { stable_term_key: "kept", description: "Same scope", acceptance_criteria: ["Same criterion"], due_at: null, review_days: 2, payment_due_days: 3, amount_minor: 5000 },
+  { stable_term_key: "removed", description: "Removed scope", acceptance_criteria: [], due_at: null, review_days: 2, payment_due_days: 3, amount_minor: 0 },
+];
+const newTerms = [
+  { stable_term_key: "changed", description: "Updated scope", acceptance_criteria: ["New criterion"], due_at: null, review_days: 4, payment_due_days: 3, amount_minor: 25000 },
+  { stable_term_key: "kept", description: "Same scope", acceptance_criteria: ["Same criterion"], due_at: null, review_days: 2, payment_due_days: 3, amount_minor: 5000 },
+  { stable_term_key: "added", description: "New scope", acceptance_criteria: ["New term"], due_at: null, review_days: 2, payment_due_days: 3, amount_minor: 7500 },
+];
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  api.mockImplementation((_session, path) => {
+    if (path === "/agreements/synthetic-agreement") return Promise.resolve({ id: "synthetic-agreement", title: "Synthetic comparison", currency: "INR", state: "ACTIVE", revision: 4, created_by: "other-member", party: "CLIENT", active_version_id: "v2" });
+    if (path === "/agreements/synthetic-agreement/versions") return Promise.resolve([
+      { id: "v1", version_no: 1, parent_id: null, state: "REJECTED", author_id: "synthetic-member", content_hash: "a".repeat(64), canonical_schema_version: 1, terms: oldTerms, approvals: [] },
+      { id: "v2", version_no: 2, parent_id: "v1", state: "ACTIVE", author_id: "other-member", content_hash: "b".repeat(64), canonical_schema_version: 1, terms: newTerms, approvals: ["synthetic-member", "other-member"] },
+    ]);
+    if (path === "/agreements/synthetic-agreement/obligations") return Promise.resolve([]);
+    if (path === "/agreements/synthetic-agreement/activity") return Promise.resolve({ items: [] });
+    return Promise.resolve([]);
+  });
+});
+
+it("shows changed fields plus added, removed, and unchanged terms from adjacent version data", async () => {
+  render(<AgreementPage />);
+
+  expect(await screen.findByRole("heading", { name: "Changes from version 1" })).toBeInTheDocument();
+  expect(screen.getByText("changed").parentElement).toHaveTextContent("Description: Old scope → Updated scope");
+  expect(screen.getByText("changed").parentElement).toHaveTextContent("Acceptance criteria: Old criterion → New criterion");
+  expect(screen.getByText("changed").parentElement).toHaveTextContent("Amount: ₹100.00 → ₹250.00");
+  expect(screen.getByText("changed").parentElement).toHaveTextContent("Review days: 2 → 4");
+  expect(screen.getByText("kept").parentElement).toHaveTextContent("Unchanged");
+  expect(screen.getByText("added").parentElement).toHaveTextContent("Added");
+  expect(screen.getByText("removed").parentElement).toHaveTextContent("Removed");
+});

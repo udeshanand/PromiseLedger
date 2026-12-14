@@ -37,11 +37,12 @@ type keyEntry struct {
 }
 
 type KeySet struct {
-	url     string
-	client  *http.Client
-	mu      sync.Mutex
-	keys    map[string]keyEntry
-	expires time.Time
+	url         string
+	client      *http.Client
+	mu          sync.Mutex
+	keys        map[string]keyEntry
+	expires     time.Time
+	nextRefresh time.Time
 }
 
 func NewKeySet(url string, client *http.Client) *KeySet {
@@ -54,14 +55,14 @@ func NewKeySet(url string, client *http.Client) *KeySet {
 func (s *KeySet) Key(ctx context.Context, kid, alg string) (any, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if time.Now().After(s.expires) || s.keys == nil {
-		if err := s.refresh(ctx); err != nil {
-			return nil, err
-		}
-	}
-	if k, ok := s.keys[kid]; ok && (k.alg == "" || k.alg == alg) {
+	now := time.Now()
+	if k, ok := s.keys[kid]; now.Before(s.expires) && ok && (k.alg == "" || k.alg == alg) {
 		return k.key, nil
 	}
+	if now.Before(s.nextRefresh) {
+		return nil, errors.New("signing key unavailable")
+	}
+	s.nextRefresh = now.Add(5 * time.Second)
 	if err := s.refresh(ctx); err != nil {
 		return nil, err
 	}

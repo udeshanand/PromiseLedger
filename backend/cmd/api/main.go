@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -25,13 +26,14 @@ func main() {
 	}
 	logger := newLogger(cfg.LogLevel)
 	if len(os.Args) > 1 && os.Args[1] == "migrate" {
-		if cfg.MigrationDatabaseURL == "" {
-			logger.Error("MIGRATION_DATABASE_URL is required for migrations")
+		migrationURL := cfg.MigrationDatabaseURL
+		if err := validateMigrationTarget(migrationURL, os.Getenv("MIGRATION_EXPECTED_HOST"), os.Getenv("MIGRATION_EXPECTED_PORT"), os.Getenv("MIGRATION_EXPECTED_DATABASE"), os.Getenv("MIGRATION_EXPECTED_USER")); err != nil {
+			logger.Error("migration target validation failed", "error", err)
 			os.Exit(2)
 		}
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
-		pool, err := database.NewPool(ctx, cfg.MigrationDatabaseURL)
+		pool, err := database.NewPool(ctx, migrationURL)
 		if err != nil {
 			logger.Error("database migration connection failed", "error", err)
 			os.Exit(1)
@@ -55,24 +57,63 @@ func main() {
 			defer pool.Close()
 		}
 	}
+	if cfg.Environment == "production" {
+		if pool == nil {
+			os.Exit(1)
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		err := database.VerifyRuntime(ctx, pool)
+		cancel()
+		if err != nil {
+			logger.Error("production database runtime rejected", "error", err)
+			os.Exit(1)
+		}
+	}
 
 	app := platform.NewServer(cfg, pool, logger)
-	server := &http.Server{Addr: ":" + cfg.Port, Handler: app.Handler(), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 30 * time.Second, WriteTimeout: 60 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 1 << 20}
+	address := ":" + cfg.Port
+	if cfg.PrivateAIEnabled && cfg.Mode == "local" {
+		address = "127.0.0.1" + address
+	}
+	server := &http.Server{Addr: address, Handler: app.Handler(), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 30 * time.Second, WriteTimeout: 60 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 1 << 20}
 	stop, stopSignal := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stopSignal()
-	go func() {
-		<-stop.Done()
+	serve := make(chan error, 1)
+	go func() { serve <- server.ListenAndServe() }()
+	logger.Info("API server starting", "port", cfg.Port, "environment", cfg.Environment)
+	select {
+	case err := <-serve:
+		if err != nil && !errors.Is(err, http.ErrServerClosed) {
+			logger.Error("API server stopped unexpectedly")
+			os.Exit(1)
+		}
+	case <-stop.Done():
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
 		if err := server.Shutdown(ctx); err != nil {
-			logger.Error("graceful shutdown failed", "error", err)
+			logger.Error("graceful shutdown deadline reached")
+			_ = server.Close()
 		}
-	}()
-	logger.Info("API server starting", "port", cfg.Port, "environment", cfg.Environment)
-	if err := server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-		logger.Error("API server stopped unexpectedly", "error", err)
-		os.Exit(1)
 	}
+}
+
+func validateMigrationTarget(raw, host, port, databaseName, user string) error {
+	if raw == "" || host == "" || port == "" || databaseName == "" || user == "" {
+		return errors.New("MIGRATION_DATABASE_URL and all MIGRATION_EXPECTED_* target fields are required")
+	}
+	parsed, err := pgxpool.ParseConfig(raw)
+	if err != nil {
+		return errors.New("invalid MIGRATION_DATABASE_URL")
+	}
+	expectedPort, err := strconv.ParseUint(port, 10, 16)
+	if err != nil || expectedPort == 0 {
+		return errors.New("invalid MIGRATION_EXPECTED_PORT")
+	}
+	connection := parsed.ConnConfig
+	if !strings.EqualFold(connection.Host, host) || connection.Port != uint16(expectedPort) || connection.Database != databaseName || connection.User != user || len(connection.Fallbacks) != 0 {
+		return errors.New("migration target does not match expected host, port, database and user")
+	}
+	return nil
 }
 
 func newLogger(level string) *slog.Logger {

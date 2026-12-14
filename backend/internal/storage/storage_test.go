@@ -103,13 +103,13 @@ func TestSupabaseSignedURLUsesShortTTLAndExpectedOrigin(t *testing.T) {
 		if r.URL.Path != "/storage/v1/object/sign/private/"+key {
 			t.Errorf("unexpected signing path %q", r.URL.Path)
 		}
-		if r.Header.Get("Authorization") != "Bearer service-secret" {
-			t.Error("backend authorization header missing")
+		if r.Header.Get("apikey") != "sb_secret_synthetic" || r.Header.Get("Authorization") != "" {
+			t.Error("modern secret key must be sent only as apikey")
 		}
 		payload, _ := json.Marshal(map[string]string{"signedURL": "/object/sign/private/" + key + "?token=opaque"})
 		return &http.Response{StatusCode: http.StatusOK, Header: http.Header{"Content-Type": []string{"application/json"}}, Body: io.NopCloser(strings.NewReader(string(payload))), Request: r}, nil
 	})}
-	store := Supabase{BaseURL: "https://project.example", BackendKey: "service-secret", Bucket: "private", Client: client}
+	store := Supabase{BaseURL: "https://project.example", BackendKey: "sb_secret_synthetic", Bucket: "private", Client: client}
 	got, err := store.CreateSignedDownloadURL(context.Background(), key, SignedURLTTL)
 	if err != nil {
 		t.Fatal(err)
@@ -119,6 +119,55 @@ func TestSupabaseSignedURLUsesShortTTLAndExpectedOrigin(t *testing.T) {
 	}
 	if _, err := store.CreateSignedDownloadURL(context.Background(), key, time.Minute+time.Second); err == nil {
 		t.Fatal("TTL above policy was accepted")
+	}
+}
+
+func TestSupabaseUploadUsesModernSecretKeyHeader(t *testing.T) {
+	key := BuildObjectKey("01234567-89ab-4cde-8fab-0123456789ab", "11234567-89ab-4cde-8fab-0123456789ab")
+	client := &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+		if r.Header.Get("apikey") != "sb_secret_synthetic" || r.Header.Get("Authorization") != "" {
+			t.Error("modern secret key must be sent only as apikey")
+		}
+		return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader("")), Request: r}, nil
+	})}
+	store := Supabase{BaseURL: "https://project.example", BackendKey: "sb_secret_synthetic", Bucket: "private", Client: client}
+	if err := store.Put(context.Background(), key, "text/plain", 9, strings.NewReader("synthetic")); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestSupabaseLegacyKeyRetainsBearerHeader(t *testing.T) {
+	key := BuildObjectKey("01234567-89ab-4cde-8fab-0123456789ab", "11234567-89ab-4cde-8fab-0123456789ab")
+	client := &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+		if r.Header.Get("apikey") != "legacy-synthetic" || r.Header.Get("Authorization") != "Bearer legacy-synthetic" {
+			t.Error("legacy key headers changed")
+		}
+		return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader("")), Request: r}, nil
+	})}
+	store := Supabase{BaseURL: "https://project.example", BackendKey: "legacy-synthetic", Bucket: "private", Client: client}
+	if err := store.Put(context.Background(), key, "text/plain", 9, strings.NewReader("synthetic")); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestSupabaseDeleteHeadersAndFailure(t *testing.T) {
+	key := BuildObjectKey("01234567-89ab-4cde-8fab-0123456789ab", "11234567-89ab-4cde-8fab-0123456789ab")
+	for _, tc := range []struct{ name, secret, bearer string }{
+		{"modern", "sb_secret_synthetic", ""},
+		{"legacy", "legacy-synthetic", "Bearer legacy-synthetic"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			client := &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+				if r.Method != http.MethodDelete || r.URL.Path != "/storage/v1/object/private/"+key || r.Header.Get("apikey") != tc.secret || r.Header.Get("Authorization") != tc.bearer {
+					t.Error("incorrect delete request")
+				}
+				return &http.Response{StatusCode: http.StatusForbidden, Body: io.NopCloser(strings.NewReader("synthetic")), Request: r}, nil
+			})}
+			store := Supabase{BaseURL: "https://project.example", BackendKey: tc.secret, Bucket: "private", Client: client}
+			if err := store.Delete(context.Background(), key); err == nil || strings.Contains(err.Error(), "synthetic") {
+				t.Error("delete failure was not safely reported")
+			}
+		})
 	}
 }
 

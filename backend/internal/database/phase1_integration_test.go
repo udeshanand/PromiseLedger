@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"reflect"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -31,6 +32,9 @@ func openIntegrationPool(t *testing.T) (*pgxpool.Pool, context.Context) {
 	connectionString := os.Getenv("TEST_DATABASE_URL")
 	if connectionString == "" {
 		t.Skip("TEST_DATABASE_URL is not configured; PostgreSQL integration check skipped")
+	}
+	if err := ValidateTestDatabaseURL(connectionString); err != nil {
+		t.Fatalf("unsafe TEST_DATABASE_URL: %v", err)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
 	t.Cleanup(cancel)
@@ -309,7 +313,9 @@ func TestIdempotencyReplayConflictAndConcurrentReservation(t *testing.T) {
 		_ = tx.Rollback(ctx)
 		t.Fatal(err)
 	}
-	if !replayed.Replayed || string(replayed.Metadata) != string(first.Metadata) {
+	var firstBody, replayBody map[string]any
+	if json.Unmarshal(first.Metadata, &firstBody) != nil || json.Unmarshal(replayed.Metadata, &replayBody) != nil || !reflect.DeepEqual(firstBody, replayBody) || !replayed.Replayed {
+		_ = tx.Rollback(ctx)
 		t.Fatalf("unexpected replay: %+v", replayed)
 	}
 	if err := tx.Commit(ctx); err != nil {

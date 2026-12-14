@@ -58,6 +58,8 @@ func Append(ctx context.Context, tx pgx.Tx, event Event) (int64, [32]byte, error
 	} else {
 		event.OccurredAt = event.OccurredAt.UTC()
 	}
+	// PostgreSQL timestamptz stores microseconds; hash the value that survives storage.
+	event.OccurredAt = event.OccurredAt.Truncate(time.Microsecond)
 	var actorIsMember bool
 	if err := tx.QueryRow(ctx, "SELECT EXISTS(SELECT 1 FROM public.memberships WHERE agreement_id=$1 AND user_id=$2)", event.AgreementID, event.ActorID).Scan(&actorIsMember); err != nil {
 		return 0, [32]byte{}, err

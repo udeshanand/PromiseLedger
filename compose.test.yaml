@@ -1,0 +1,24 @@
+services:
+  postgres-test:
+    image: postgres:17.12-bookworm
+    container_name: promiseledger-postgres17-test
+    restart: "no"
+    env_file:
+      - .test-postgres17.env
+    environment:
+      POSTGRES_DB: promiseledger_test
+    ports:
+      - "127.0.0.1:${POSTGRES_TEST_PORT:-55433}:5432"
+    volumes:
+      - promiseledger_postgres17_test:/var/lib/postgresql/data
+      - ./scripts/postgres-test-init.sql:/docker-entrypoint-initdb.d/01-test-databases.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d promiseledger_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+      start_period: 5s
+
+volumes:
+  promiseledger_postgres17_test:
+    name: promiseledger_postgres17_test

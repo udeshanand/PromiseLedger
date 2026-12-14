@@ -1,0 +1,29 @@
+services:
+  - type: web
+    name: promiseledger-api
+    runtime: docker
+    plan: free
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    autoDeployTrigger: "off"
+    healthCheckPath: /health/ready
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      - key: SUPABASE_STORAGE_BACKEND_KEY
+        sync: false
+      - key: INVITATION_TOKEN_SECRET
+        sync: false
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
+      - key: AI_PRIVATE_ENABLED
+        value: "true"
+      - key: AI_BYOK_ENABLED
+        value: "false"
+      - key: AI_OLLAMA_ENABLED
+        value: "false"

@@ -26,6 +26,12 @@ type ObjectStore interface {
 	Put(context.Context, string, string, int64, io.Reader) error
 	CreateSignedDownloadURL(context.Context, string, time.Duration) (string, error)
 }
+type ObjectDeleter interface {
+	Delete(context.Context, string) error
+}
+type ObjectReader interface {
+	Read(context.Context, string, int64) ([]byte, error)
+}
 type MembershipChecker interface {
 	IsMember(context.Context, string, string) (bool, error)
 }
@@ -241,7 +247,9 @@ func (s Supabase) Put(ctx context.Context, key, contentType string, size int64, 
 	if err != nil {
 		return errors.New("storage request could not be created")
 	}
-	req.Header.Set("Authorization", "Bearer "+s.BackendKey)
+	if !strings.HasPrefix(s.BackendKey, "sb_secret_") {
+		req.Header.Set("Authorization", "Bearer "+s.BackendKey)
+	}
 	req.Header.Set("apikey", s.BackendKey)
 	req.Header.Set("Content-Type", contentType)
 	req.Header.Set("x-upsert", "false")
@@ -255,6 +263,73 @@ func (s Supabase) Put(ctx context.Context, key, contentType string, size int64, 
 		return fmt.Errorf("private storage returned status %d", res.StatusCode)
 	}
 	return nil
+}
+
+func (s Supabase) Delete(ctx context.Context, key string) error {
+	if err := s.validate(key); err != nil {
+		return err
+	}
+	endpoint, err := s.objectEndpoint(key)
+	if err != nil {
+		return err
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodDelete, endpoint, nil)
+	if err != nil {
+		return err
+	}
+	req.Header.Set("apikey", s.BackendKey)
+	if !strings.HasPrefix(s.BackendKey, "sb_secret_") {
+		req.Header.Set("Authorization", "Bearer "+s.BackendKey)
+	}
+	resp, err := s.client().Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode == http.StatusNotFound {
+		return nil
+	}
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 4096))
+		return errors.New("private object delete failed")
+	}
+	return nil
+}
+
+// Read is server-only. The caller checks ownership and expected content digest.
+func (s Supabase) Read(ctx context.Context, key string, size int64) ([]byte, error) {
+	if err := s.validate(key); err != nil {
+		return nil, err
+	}
+	if size < 1 || size > MaxUploadBytes || s.BackendKey == "" {
+		return nil, errors.New("invalid private read")
+	}
+	endpoint, err := s.objectEndpoint(key)
+	if err != nil {
+		return nil, err
+	}
+	endpoint = strings.Replace(endpoint, "/storage/v1/object/", "/storage/v1/object/authenticated/", 1)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
+	if err != nil {
+		return nil, errors.New("private read could not be created")
+	}
+	req.Header.Set("apikey", s.BackendKey)
+	if !strings.HasPrefix(s.BackendKey, "sb_secret_") {
+		req.Header.Set("Authorization", "Bearer "+s.BackendKey)
+	}
+	res, err := s.client().Do(req)
+	if err != nil {
+		return nil, errors.New("private storage is unavailable")
+	}
+	defer res.Body.Close()
+	if res.StatusCode != http.StatusOK {
+		return nil, errors.New("private storage read failed")
+	}
+	data, err := io.ReadAll(io.LimitReader(res.Body, size+1))
+	if err != nil || int64(len(data)) != size {
+		return nil, errors.New("private object size changed")
+	}
+	return data, nil
 }
 
 func (s Supabase) CreateSignedDownloadURL(ctx context.Context, key string, ttl time.Duration) (string, error) {
@@ -276,7 +351,9 @@ func (s Supabase) CreateSignedDownloadURL(ctx context.Context, key string, ttl t
 	if err != nil {
 		return "", errors.New("storage request could not be created")
 	}
-	req.Header.Set("Authorization", "Bearer "+s.BackendKey)
+	if !strings.HasPrefix(s.BackendKey, "sb_secret_") {
+		req.Header.Set("Authorization", "Bearer "+s.BackendKey)
+	}
 	req.Header.Set("apikey", s.BackendKey)
 	req.Header.Set("Content-Type", "application/json")
 	res, err := s.client().Do(req)
