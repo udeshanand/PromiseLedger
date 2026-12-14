@@ -4,7 +4,7 @@
 
 - Obtain authorization for hosted `0005` and `promiseledger_runtime`, confirm effective grants, and verify the official CA and TLS on the active hosted runtime after the operator enables SSL enforcement.
 - Confirm final Render and Vercel settings and eligibility, Supabase asymmetric signing, exact Auth redirects and a working SMTP sender. Verify signup, confirmation and recovery with a non-team controlled inbox and the actual production URLs.
-- Exercise the manual-first synthetic agreement through the public URL, including access denials, signed Storage expiry and a cold and warmed PDF upload. Use live provider checks before enabling optional public BYOK. [Phase 6 execution order](../docs/17-production-deployment.md#phase-6-checklist-and-rollback)
+- Exercise the manual-first synthetic agreement through the public URL, including access denials, signed Storage expiry and a cold and warmed PDF upload. Use live provider checks before enabling optional public BYOK. [Phase 6 execution order](../docs/deployment.md#phase-6-checklist-and-rollback)
 
 ## Phase 4C hosted checkpoint — 2026-12-14
 

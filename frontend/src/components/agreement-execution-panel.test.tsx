@@ -1,11 +1,11 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
-import { ExecutionPanel } from "./execution-panel";
+import { ExecutionPanel } from "./agreement-execution-panel";
 
 const api = vi.fn();
 let party: "CLIENT" | "PROVIDER" = "PROVIDER";
 vi.mock("@/components/auth-provider", () => ({ useAuth: () => ({ session: { access_token: "synthetic", user: { id: "current-member" } } }) }));
-vi.mock("@/lib/api", () => ({ api: (...args: unknown[]) => api(...args), apiForm: vi.fn(), apiHTML: vi.fn() }));
+vi.mock("@/lib/promiseledger-api", () => ({ api: (...args: unknown[]) => api(...args), apiForm: vi.fn(), apiHTML: vi.fn() }));
 
 const obligation = {
   id: "obligation-1", agreement_id: "agreement-1", version_id: "version-1", stable_term_key: "design", description: "Deliver design", acceptance_criteria: [], due_at: null, amount_minor: 12500, state: "PENDING", risk: "ON_TRACK", responsible_party: "PROVIDER", confirmed_minor: 0, payments: [],

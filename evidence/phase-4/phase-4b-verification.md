@@ -4,7 +4,7 @@
 
 **2026-12-10 · PHASE 4B IMPLEMENTED — VERIFICATION PENDING**
 
-The developer authorized the original 4B milestone. The checked-out baseline was HEAD `85380e6` with the existing Phase 2–4A working tree. The implementation added private TXT and static text PDF import, confirmed local Ollama extraction and grounded draft generation, requester-only history, and explicit sharing. Phase 4C and later remain separately gated. [ADR-21](../../docs/02-architecture.md#adr-21--phase-4b-private-source-and-sharing-boundaries-2026-12-10) · [Plan and API contracts](../../docs/16-phase-4b.md)
+The developer authorized the original 4B milestone. The checked-out baseline was HEAD `85380e6` with the existing Phase 2–4A working tree. The implementation added private TXT and static text PDF import, confirmed local Ollama extraction and grounded draft generation, requester-only history, and explicit sharing. Phase 4C and later remain separately gated. [ADR-21](../../docs/architecture.md#adr-21--phase-4b-private-source-and-sharing-boundaries-2026-12-10) · [Plan and API contracts](../../docs/ai-governance.md#private-source-import)
 
 ## Local PostgreSQL and Go
 

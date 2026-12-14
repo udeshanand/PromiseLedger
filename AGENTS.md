@@ -16,7 +16,7 @@ Read README.md, all docs, relevant evidence and Git history before work. Start w
 - P0 keys are request-only, held in memory for the request; no browser persistence, database storage, logs or job payloads. P1 encrypted vault requires explicit opt-in and security gate.
 - External processing of shared content requires both parties' recorded consent for the provider and explicit requester confirmation; revoke consent for future calls. Minimize payloads; never send secrets or unrelated evidence.
 - Fixed provider endpoints; disable Ollama in cloud. No arbitrary user URLs. Treat provider responses as untrusted.
-- Target Vercel frontend, Render Go API and Supabase Auth/Postgres/private Storage over TLS. Exact CORS origins; no reliance on always-running workers. Read docs/10-deployment.md.
+- Target Vercel frontend, Render Go API and Supabase Auth/Postgres/private Storage over TLS. Exact CORS origins; no reliance on always-running workers. Read [the deployment runbook](docs/deployment.md).
 
 ## Phase 1 boundary (historical)
 - Phase 1 establishes the app foundation only. Foundational tables and reusable utilities do not mean that agreement, invitation, approval, amendment, obligation, payment, evidence or AI workflows are implemented.
@@ -31,14 +31,16 @@ Read README.md, all docs, relevant evidence and Git history before work. Start w
 - Record Phase 3 verification limits; do not call it MVP accepted until its required authorization, data-integrity, and Storage checks meet the acceptance policy.
 - The subsequent Phase 4C request on 2026-12-12 authorizes request-only Gemini and OpenAI BYOK and synthetic verification from the loopback development app. Hosted migration `0004` and public deployment require separate approval.
 - On 2026-12-14 the developer separately authorized hosted `0004` and controlled Phase 4C integration using the existing synthetic Supabase project and loopback app. Public deployment, SSL enforcement changes and Phase 5 require separate authorization. See `evidence/phase-4c/hosted-acceptance.md`.
-- The subsequent Phase 5 authorization freezes product scope and covers production configuration, security hardening and local rehearsal. Hosted `0005`, runtime-role changes, Supabase Dashboard changes and public activation are Phase 6 operator actions requiring separate authorization. See `docs/17-production-deployment.md`.
+- The subsequent Phase 5 authorization freezes product scope and covers production configuration, security hardening and local rehearsal. Hosted `0005`, runtime-role changes, Supabase Dashboard changes and public activation are Phase 6 operator actions requiring separate authorization. See [Deployment runbook](docs/deployment.md).
+
+- Phase 5.1C authorizes repository cleanup, documentation consolidation and focused local verification. Full regression belongs to 5.1D. See the [cleanup evidence](evidence/phase-5/repository-cleanup.md).
 
 ## Foundation v1.2 accepted refinements (2026-11-29)
-- Foundation v1.2 is the current proposed baseline; see README.md and docs/01–11. Do not maintain competing baselines.
+- Foundation v1.2 is the approved baseline. See the [documentation index](README.md#documentation). Do not maintain competing baselines.
 - Either party may create and select their agreement-specific role; backend derives the opposite role. Exactly one CLIENT and PROVIDER; no self-invite, role transfer or counterparty replacement in P0.
 - Draft versions are editable; proposed versions immutable. Hash approvals bind agreement/version/hash/member. One active version and one open amendment. Amendments alter only pending obligations with no submission/evidence/payment; removed terms are superseded, never deleted. Other work is new obligations.
 - Disputed payment records are immutable. Corrections are linked replacement records approved by both parties; only confirmed amounts count. Payment transfers remain out of scope.
 - Private documents/evidence require membership check and 60-second signed downloads. Issued URLs remain usable until expiry. P0 report is downloadable printable HTML with browser PDF export.
 - Hackathon data is synthetic and demo notice required. Do not unilaterally delete approved versions or referenced evidence. Account deletion must preserve shared-record integrity; real customer use is gated on privacy/retention review.
 - Local setup uses hosted Supabase and is not offline. Manual, Ollama-local, Gemini BYOK and OpenAI BYOK are the only P0 modes. Requester-only AI run history; explicit provenance-preserving artifact sharing.
-- Phase authorization is per explicit user prompt. Phase 1 was explicitly authorized on 2026-11-29; do not start later product phases until separately authorized. See docs/11-phase-0.md for unresolved Phase 0 checks.
+- Phase authorization is per explicit user prompt. Phase 1 was explicitly authorized on 2026-11-29; do not start later product phases until separately authorized. See the [historical Phase 0 findings](evidence/phase-0/foundation-findings.md) for unresolved checks.

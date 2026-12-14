@@ -5,7 +5,7 @@ import AgreementPage from "./page";
 const api = vi.fn();
 vi.mock("next/navigation", () => ({ useParams: () => ({ id: "synthetic-agreement" }), useRouter: () => ({ replace: vi.fn() }) }));
 vi.mock("@/components/auth-provider", () => ({ useAuth: () => ({ loading: false, session: { access_token: "synthetic-token", user: { id: "synthetic-member" } } }) }));
-vi.mock("@/lib/api", () => ({ api: (...args: unknown[]) => api(...args), apiForm: vi.fn(), apiHTML: vi.fn() }));
+vi.mock("@/lib/promiseledger-api", () => ({ api: (...args: unknown[]) => api(...args), apiForm: vi.fn(), apiHTML: vi.fn() }));
 
 const oldTerms = [
   { stable_term_key: "changed", description: "Old scope", acceptance_criteria: ["Old criterion"], due_at: null, review_days: 2, payment_due_days: 3, amount_minor: 10000 },

@@ -15,7 +15,3 @@ export function getSupabaseBrowserClient(): SupabaseClient | null {
   });
   return browserClient;
 }
-
-export function resetSupabaseBrowserClientForTests(): void {
-  browserClient = undefined;
-}

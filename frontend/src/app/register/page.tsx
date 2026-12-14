@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { AuthForm, type Credentials } from "@/components/auth-form";
 import { useAuth } from "@/components/auth-provider";
-import { getSupabaseBrowserClient } from "@/lib/supabase";
+import { getSupabaseBrowserClient } from "@/lib/supabase-browser-client";
 
 export default function RegisterPage() {
   const router=useRouter();const {configured}=useAuth();const [confirmation,setConfirmation]=useState(false);

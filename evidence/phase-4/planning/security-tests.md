@@ -1,10 +1,12 @@
 # Phase 4 security review and test plan
 
-**Proposal · [Readiness audit](../14-phase-4.md)**
+**Historical record.** Status, commands and decisions reflect the original phase. Current contracts are linked from the [evidence index](../../README.md).
+
+**Proposal · [Readiness audit](readiness-audit.md)**
 
 ## Source review and trust boundaries
 
-The focused `security-audit` pass traced identity, authority, sensitive data and output sinks from the browser through the Go handlers and database. It used the skill's AI and data-isolation guidance. No Phase 4 inference implementation exists in the inspected tree, so its prospective risks require verification during implementation. Hosted defaults, model behavior, provider retention and proxy telemetry require separate evidence. [Authentication](../../backend/internal/auth/auth.go) · [HTTP middleware](../../backend/internal/platform/server.go) · [Storage](../../backend/internal/storage/storage.go) · [Database migration](../../backend/internal/database/migrations/0001_foundation.sql)
+The focused `security-audit` pass traced identity, authority, sensitive data and output sinks from the browser through the Go handlers and database. It used the skill's AI and data-isolation guidance. No Phase 4 inference implementation exists in the inspected tree, so its prospective risks require verification during implementation. Hosted defaults, model behavior, provider retention and proxy telemetry require separate evidence. [Authentication](../../../backend/internal/auth/jwt.go) · [HTTP middleware](../../../backend/internal/platform/server.go) · [Storage](../../../backend/internal/storage/supabase.go) · [Database migration](../../../backend/internal/database/migrations/0001_foundation.sql)
 
 | Threat and affected boundary | Required control and check |
 |---|---|

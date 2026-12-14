@@ -8,7 +8,7 @@ const replace = vi.fn();
 const api = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push, replace }) }));
 vi.mock("@/components/auth-provider", () => ({ useAuth: () => ({ loading: false, configured: true, session: { access_token: "synthetic-token", user: { id: "synthetic-user" } } }) }));
-vi.mock("@/lib/api", () => ({ api: (...args: unknown[]) => api(...args) }));
+vi.mock("@/lib/promiseledger-api", () => ({ api: (...args: unknown[]) => api(...args) }));
 
 beforeEach(() => {
   vi.clearAllMocks();

@@ -1,6 +1,8 @@
 # Phase 4 architecture and provider abstraction
 
-**Proposal · [Readiness audit](../14-phase-4.md)**
+**Historical record.** Status, commands and decisions reflect the original phase. Current contracts are linked from the [evidence index](../../README.md).
+
+**Proposal · [Readiness audit](readiness-audit.md)**
 
 ## Service boundary
 

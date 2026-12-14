@@ -1,8 +1,10 @@
 # Phase 4 incremental implementation plan
 
-**Proposal · [Readiness audit](../14-phase-4.md)**
+**Historical record.** Status, commands and decisions reflect the original phase. Current contracts are linked from the [evidence index](../../README.md).
 
-The developer's 2026-12-12 authorization brought the original second-adapter milestone into Phase 4C. The implementation and live verification gates for both providers are tracked together. [Phase 4C implementation](../16-phase-4c-byok.md)
+**Proposal · [Readiness audit](readiness-audit.md)**
+
+The developer's 2026-12-12 authorization brought the original second-adapter milestone into Phase 4C. The implementation and live verification gates for both providers are tracked together. [Phase 4C implementation evidence](../../phase-4c/implementation-and-verification.md)
 
 The original eight-hour estimate covers a narrow proof of concept at best. Track actual time and stop at a passed milestone. If the schedule cannot cover all P0 outcomes, record the missing checks and request an explicit scope decision before claiming completion. Assign acceptance ownership to the developer or an authorized verifier.
 
@@ -30,4 +32,4 @@ Owner-only and shared paths become independently testable in 4B. Cloud ingress, 
 | Verification artifacts | Run the scoped security plan and existing baseline checks, resolve critical/high gating defects and record actual commands, counts, failures, skipped/live results, source revision and human decision under `evidence/phase-4/` when implementation is authorized. Record actual Codex model and effort if available, plus distinct runtime model/model digest, fixture version and timing. Mark unknown metadata explicitly. |
 | Hosted enablement | Separate authorization and successful Phase 3 hosted preflight/backup/migration, real private Storage/expiry, authenticated two-party lifecycle and report privacy. Confirm actual CORS, TLS, managed-role grants, retention disclosure, application/proxy redaction, and current provider/account use conditions. Complete the Phase 4 synthetic browser and provider smoke for the modes enabled. |
 
-Track acceptance against R02, R03, R10 and R13–R17 plus T04, T12–T13 and T16–T24 in the existing traceability format. R15/vault and T22 remain P1. Track summarization and AI comparison as separately approved scope if added. [Product requirements](../01-product.md) · [Baseline tests](../07-security-tests.md) · [Evidence conventions](../09-evidence.md)
+Track acceptance against R02, R03, R10 and R13–R17 plus T04, T12–T13 and T16–T24 in the existing traceability format. R15/vault and T22 remain P1. Track summarization and AI comparison as separately approved scope if added. [Product requirements](../../../docs/product-requirements.md) · [Baseline tests](../../../docs/security.md) · [Evidence conventions](../../planning/evidence-pack-plan.md)

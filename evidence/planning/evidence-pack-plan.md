@@ -1,4 +1,6 @@
 # Codex evidence pack plan
+
+**Historical record.** Status, commands and decisions reflect the original phase. Current contracts are linked from the [evidence index](../README.md).
 **Baseline:** Foundation v1.2. Lifecycle labels remain provisional unless verified against official event rules.
 User-provided rubric: lifecycle 30, capability fit 25, model discipline 20, working result 15, originality 10. Exact intermediate lifecycle names not verified; provisional mapping Understand, Plan, Build, Test, Debug, Review, Deploy, Automate. Replace with official names once confirmed.
 | Stage | Evidence to capture |

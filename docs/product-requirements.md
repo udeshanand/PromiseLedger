@@ -1,5 +1,6 @@
-# BRD / Product requirements
-**Baseline:** Foundation v1.2 (proposed; not production-ready).
+# Product requirements
+
+Foundation v1.2 is the approved baseline for the synthetic hackathon MVP. The requirements below describe product scope and acceptance targets. See [the evidence index](../evidence/README.md) for verification status and [deployment](deployment.md) for open public release gates.
 ## Problem and audience
 Freelance engagements scatter scope, payment commitments and delivery evidence across messages and files. Both parties lack a shared record of what was approved. Target small software engagements, not every contract category. Validate with 3–5 real users before expanding.
 ## Goals
@@ -34,11 +35,11 @@ Synthetic INR 50,000 software contract, four milestones. Client invites freelanc
 | R15 | P1 | Opt-in encrypted credential storage, masked metadata, replacement and deletion; no secret retrieval UI. |
 | R16 | P0 | Hosted HTTPS demo, two independent sessions, manual mode without credentials, documented local AI release. |
 | R17 | P0 | AI execution history with provider/model/status/latency and available token counts; no keys or raw prompts in telemetry. |
-Add AI Settings, provider consent and AI history screens. Scope comparison remains P1; prioritize real extraction and generation. No automatic external calls or platform-funded fallback.
+Personal mode, provider consent and requester-only history are available in the private workspace when configured. Scope comparison remains P1. No automatic external calls or platform-funded fallback.
 
 ## v1.2 accepted clarifications
 Either party may create an agreement and selects CLIENT or PROVIDER at creation; the backend derives the counterparty role. Exactly one member per party role and one role per user per agreement. Self-invites, duplicate memberships, role transfer and counterparty replacement are prohibited in P0. Pending invitations may be revoked and reissued.
 
 Payment corrections are linked replacement records, explicitly approved by both parties; prior disputed/superseded records remain immutable and auditable. General dispute notes/management remain P1. All documents/evidence are private; authorized downloads use signed URLs valid for 60 seconds, which remain usable until expiry. P0 reports are downloadable printable HTML with browser-based PDF export; dedicated PDF rendering is optional. Reports exclude credentials, private AI output and unrelated personal data.
 
-Hackathon demo data must be synthetic and users must be told the hosted service is a demonstration. Owners may delete unapproved drafts and unreferenced private uploads. Approved versions and referenced evidence cannot be unilaterally deleted; completed agreements may be archived. Account deletion/shared-record conflicts are governed by docs/07-security-tests.md. Real-customer onboarding is gated on privacy/retention review; no compliance or production-readiness claim is made.
+Hackathon demo data must be synthetic and users must be told the hosted service is a demonstration. The foundation permits owner deletion of unapproved drafts and archival of completed agreements as policy. The current API implements owner deletion of unreferenced private imports. Approved versions and referenced evidence cannot be unilaterally deleted. See the [retention and deletion policy](security.md#privacy-retention-and-deletion-policy-hackathon) for account deletion and shared-record integrity. Real-customer onboarding is gated on privacy/retention review; no compliance or production-readiness claim is made.

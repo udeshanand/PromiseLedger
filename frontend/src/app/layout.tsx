@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { AuthProvider } from "@/components/auth-provider";
-import { Navigation } from "@/components/navigation";
+import { Navigation } from "@/components/app-navigation";
 import "./globals.css";
 
 export const metadata: Metadata = {

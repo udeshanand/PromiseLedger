@@ -23,7 +23,7 @@ The live API was started on a separate local port (18081) because another `api.e
 
 ## Reused components and routes
 
-Reused authentication, membership/role checks, canonical hashing, audit chain, durable idempotency, database transactions and locking, existing Supabase Storage abstraction, existing agreement/version APIs, and existing frontend auth/API/layout tokens. New migration adds `closure_votes` and an optional evidence-to-obligation association. Full API table is in `docs/05-api.md`; handlers are in `backend/internal/platform/phase3.go`, frontend is in `frontend/src/components/execution-panel.tsx`.
+Reused authentication, membership/role checks, canonical hashing, audit chain, durable idempotency, database transactions and locking, existing Supabase Storage abstraction, existing agreement/version APIs, and existing frontend auth/API/layout tokens. New migration adds `closure_votes` and an optional evidence-to-obligation association. See the [API reference](../../docs/api-reference.md#execution-evidence-and-reports); see the current [execution handlers](../../backend/internal/platform/agreement_execution.go) and [execution panel](../../frontend/src/components/agreement-execution-panel.tsx).
 
 New routes are:
 

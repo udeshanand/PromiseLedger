@@ -43,8 +43,8 @@ The developer approved one whitespace-only edit to `frontend/src/components/ai-e
 
 A direct developer email in the original author/committer metadata also appears in two tracked reports. It is personal contact information. Local baseline capture would leave those two files unchanged. Hold public submission of this Git history until the developer chooses a privacy disposition. Redacting the working-tree copies alone would leave both the historical report blobs and the commit metadata visible.
 
-- [Phase 0 findings, line 60](../../docs/11-phase-0.md#feasibility-checks-actual-observations)
-- [Phase 1 command log, line 26](../phase-1/command-log.md)
+- [Phase 0 feasibility observation](../phase-0/foundation-findings.md#feasibility-checks-actual-observations)
+- [Phase 1 command log](../phase-1/command-log.md)
 
 ## Explicit local commit proposal
 

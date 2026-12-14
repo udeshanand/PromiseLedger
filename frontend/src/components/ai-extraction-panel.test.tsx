@@ -6,7 +6,7 @@ import AgreementPage from "@/app/agreements/[id]/page";
 const fixture = vi.hoisted(() => ({ api: vi.fn(), session: { access_token: "fixture", user: { id: "member-a" } }, agreement: "agreement-a", router: { replace: vi.fn() }, draft: [] as unknown[] }));
 vi.mock("next/navigation", () => ({ useParams: () => ({ id: fixture.agreement }), useRouter: () => fixture.router }));
 vi.mock("@/components/auth-provider", () => ({ useAuth: () => ({ loading: false, session: fixture.session as Session }) }));
-vi.mock("@/lib/api", () => ({ api: (...args: unknown[]) => fixture.api(...args), apiForm: vi.fn(), apiHTML: vi.fn() }));
+vi.mock("@/lib/promiseledger-api", () => ({ api: (...args: unknown[]) => fixture.api(...args), apiForm: vi.fn(), apiHTML: vi.fn() }));
 
 const quote = '<img src="https://fixture.invalid/beacon"> Synthetic handbook';
 const excerpt = `Deliverable: ${quote}`;

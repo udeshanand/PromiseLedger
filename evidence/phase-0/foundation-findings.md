@@ -1,5 +1,7 @@
 # Foundation v1.2 — Phase 0 findings and completion status
 
+**Historical record.** Status, commands and decisions reflect the original phase. Current contracts are linked from the [evidence index](../README.md).
+
 **Date:** 2026-11-29. **Status:** Phase 0 partially complete; Phase 1 not authorized or started. This is the single current proposed baseline alongside docs 01–10, not a competing architecture.
 
 ## Revision and decision record

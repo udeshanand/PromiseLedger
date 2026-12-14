@@ -1,5 +1,7 @@
-# HLD and architecture decisions
-**Baseline:** Foundation v1.2. Phase 1 hackathon MVP acceptance and explicit limitations are tracked in docs/12-phase-1.md.
+# Architecture and decisions
+
+Foundation v1.2 uses a single Go modular monolith and a Next.js UI backed by PostgreSQL, Supabase Auth and private Storage.
+
 ```mermaid
 flowchart TD
  C[Client browser] --> W[Next.js UI]
@@ -21,28 +23,30 @@ flowchart TD
  E --> D
 ```
 ## Component boundaries
-Go packages: auth, agreements, invitations, commitments, evidence, payments, risk, audit, reports, ai, persistence. HTTP handlers validate DTOs; services enforce authorization and transitions; repositories use explicit transactions. Frontend never writes domain tables directly. Use REST polling/refetch after mutations; no realtime infrastructure required.
 
-Phase 1 implemented Go packages for config, auth/JWKS, agreement-scoped authorization, database/migrations, canonical hashing, audit, idempotency, private storage adapters, and the HTTP platform/profile route. The hackathon MVP may use the existing Supabase owner connection for API runtime, which bypasses table RLS and owner-targeted privilege restrictions. The Go API must explicitly authorize every operation. The restricted `promiseledger_app` role and RLS policies remain in the migration for later hardening. Browser clients receive no direct domain-table grants.
+The HTTP handlers and agreement, execution and private-workspace orchestration live in `backend/internal/platform`. Supporting Go packages cover configuration, JWT/JWKS, agreement authorization, database/migrations, canonical hashing, audit, idempotency, private Storage and AI adapters. The UI refetches over REST and the browser receives no direct domain-table grants. [Registered routes](api-reference.md)
 
-Phase 2 adds initial agreement, invitation, draft-version and approval handlers to the existing HTTP platform. They use the same PostgreSQL transaction helper, membership checks, canonical hashing and audit append. The existing 16-table migration supports this slice without a schema change. In the approved owner-runtime MVP exception, table RLS is bypassed; membership and creator checks in these handlers are the effective application boundary. Live cross-account verification remains an acceptance gate; see `evidence/phase-2/README.md`. Submission, payment, amendment, evidence-route, AI, report and risk workflows remain later-phase work.
+The Go API verifies the Supabase identity and resolves party roles from membership for each agreement. Hosted synthetic development uses the approved owner connection with API-enforced membership and role checks. The separately prepared production runtime uses an owner-independent login, transaction-local actor context and effective RLS, verified locally. [Database design](database-design.md) · [Production gates](deployment.md#database-and-tls)
+
 ## Deployment
-See docs/10-deployment.md for local and hosted diagrams, configuration and release gates. Supabase Auth is the selected identity baseline in both modes; ADR-18 uses one existing Supabase project for the synthetic hackathon MVP. Local Go connects to Ollama; hosted Go uses BYOK or manual mode. Never expose local Ollama publicly.
+
+Next.js and Go run locally against the hosted synthetic Supabase project. Ollama inference is optional and loopback-only during development. The public target is Vercel, Render and Supabase, with manual editing as the default and optional separately authorized BYOK. Risk is computed at read time. [Deployment runbook](deployment.md)
+
 ## ADRs
 ADR-01 modular monolith: lower deployment overhead. ADR-02 relational versioning: strong consistency over event sourcing. ADR-03 superseded by ADR-08: optional provider routing. ADR-04 invitation linking: explicit consent over similarity matching. ADR-05 polling: simpler than websockets. ADR-06 private storage with short-lived access: no public evidence URLs. ADR-07 integer minor units and INR-only MVP: avoid rounding/currency ambiguity.
 ## Nonfunctional targets
-Local CRUD p95 under 500ms on seeded 100 agreements, excluding uploads/inference; AI timeout 90s configurable; 10MB upload cap; 100 pages max; bounded text extraction. Targets to benchmark, not guarantees. Accessibility: keyboard navigation, labelled fields, visible focus. Logs structured with request IDs and no document contents.
+Local CRUD p95 under 500ms on seeded 100 agreements, excluding uploads/inference; See the AI and deployment contracts for current time, upload and parser limits. Targets to benchmark, not guarantees. Accessibility: keyboard navigation, labelled fields, visible focus. Logs structured with request IDs and no document contents.
 
 ## New ADRs
 ADR-08: provider abstraction with local Ollama, Gemini and OpenAI; manual fallback, no automatic failover. ADR-09: request-only credentials P0, encrypted vault P1 to reduce secret exposure. ADR-10: Vercel/Render/Supabase hosted demo plus runnable local release. ADR-11: compute risk on reads using current UTC time; scheduled reconciliation optional because free services may sleep. ADR-12: bilateral external processing consent, scoped to provider and agreement.
 
 ## v1.2 transaction and service boundaries
-All aggregate writes resolve membership and role, validate state/revision, lock the agreement row, perform domain changes and append audit events in one PostgreSQL transaction. Never hold that transaction across object storage or inference calls. For approval, insert a hash-bound approval under unique constraints; lock/re-read the version and both approvals; activate exactly once, instantiate obligations, update active pointer/revision, append audit, then commit. Amendment activation similarly locks the agreement, verifies it remains the sole open amendment and active parent, supersedes eligible obligations without deletion, creates/updates eligible obligations and atomically changes active pointer/revision. Concurrent stale operations return 409.
+All aggregate writes resolve membership and role, validate state/revision, lock the agreement row, perform domain changes and append audit events in one PostgreSQL transaction. Inference runs outside the domain transaction. The download handlers authorize before signing, and private document signing retains the relevant database locks while the URL is issued. For approval, insert a hash-bound approval under unique constraints; lock/re-read the version and both approvals; activate exactly once, instantiate obligations, update active pointer/revision, append audit, then commit. Amendment activation similarly locks the agreement, verifies it remains the sole open amendment and active parent, supersedes eligible obligations without deletion, creates/updates eligible obligations and atomically changes active pointer/revision. Concurrent stale operations return 409.
 
 `GET /health/live` reports process liveness. `GET /health/ready` checks essential application/database readiness and returns 503 when unavailable; optional AI providers do not affect readiness. Public responses reveal no secrets or infrastructure detail. Evidence access authorizes current membership before issuing a private signed URL (60-second default); an issued URL remains usable until expiry. Local development uses hosted Supabase services and is not offline. Fully self-hosted infrastructure is outside P0.
 
-## ADR record format
-Each ADR must record context, decision, alternatives, rationale, consequences, status, and superseded decisions. The v1.1 ADR list is retained as summaries; missing historical alternatives/owners are unknown, not reconstructed. Expanded v1.2 decisions and statuses are in docs/11-phase-0.md.
+## Historical ADRs
+Record the context, decision, alternatives, rationale, consequences, status and superseded decisions for each ADR. The entries below preserve the status at the time of decision. The v1.1 ADR list is retained as summaries; missing historical alternatives/owners are unknown, not reconstructed. Expanded v1.2 decisions and statuses are in the [Phase 0 findings](../evidence/phase-0/foundation-findings.md).
 
 ## ADR-18 — Single-project hackathon database connection (approved 2026-11-30)
 
@@ -84,7 +88,7 @@ Each ADR must record context, decision, alternatives, rationale, consequences, s
 
 The developer authorized the original private-input 4B milestone. Retain the 4C and 4D cloud milestones and the separately approved P1 vault. ADR-09, ADR-12 and ADR-20 continue to govern credential handling and cloud consent.
 
-Use the existing private Storage boundary and bind imported documents and private artifacts to the requester and agreement. Require current membership and owner identity for original reads and downloads. Confirm an exact canonical page or excerpt before local inference. Parse static PDFs in a bounded local subprocess and preserve exact page citations. Persist a validated advisory artifact and limited requester-only run metadata. An explicit, digest-confirmed share creates a separate immutable projection of selected fields and provenance for current members. The existing draft, proposal, audit and approval handlers retain authority over official versions. [Phase 4B contracts](16-phase-4b.md)
+Use the existing private Storage boundary and bind imported documents and private artifacts to the requester and agreement. Require current membership and owner identity for original reads and downloads. Confirm an exact canonical page or excerpt before local inference. Parse static PDFs in a bounded local subprocess and preserve exact page citations. Persist a validated advisory artifact and limited requester-only run metadata. An explicit, digest-confirmed share creates a separate immutable projection of selected fields and provenance for current members. The existing draft, proposal, audit and approval handlers retain authority over official versions. [Phase 4B contracts](ai-governance.md#private-source-import)
 
 ## ADR-22 — Synthetic hosted development cutover (2026-12-12)
 
@@ -98,10 +102,10 @@ The migration CLI now requires the explicit migration URL and exact target field
 
 Implement Gemini and OpenAI in the same phase, superseding the earlier proposed adapter split. Permit opt-in cloud inference from the local, loopback development application using the verified development datastore. This updates the BYOK-disabled restriction in ADR-22 for explicitly enabled Phase 4C. Private AI deployment remains gated. ADR-08, ADR-09, ADR-12 and ADR-20 remain in force.
 
-Use fixed HTTPS endpoints with one allowlisted model per provider and reuse deterministic line selection, private history and sharing. OpenAI uses Chat Completions with strict JSON schema, and Gemini uses GenerateContent with JSON schema. Persist provider preference, grant revisions, quota and run metadata. The requester credential stays in the browser workspace and request lifetime only. Use the committed dispatch admission cutoff. Recheck access immediately before transport and serialize result authorization with consent updates and membership checks. Authorization for hosted migration `0004` is separate. [Provider and consent sequence](16-phase-4c-byok.md)
+Use fixed HTTPS endpoints with one allowlisted model per provider and reuse deterministic line selection, private history and sharing. OpenAI uses Chat Completions with strict JSON schema, and Gemini uses GenerateContent with JSON schema. Persist provider preference, grant revisions, quota and run metadata. The requester credential stays in the browser workspace and request lifetime only. Use the committed dispatch admission cutoff. Recheck access immediately before transport and serialize result authorization with consent updates and membership checks. Authorization for hosted migration `0004` is separate. [Provider and consent sequence](ai-governance.md)
 
 ## ADR-24 — Restricted production runtime and manual-first release (2026-12-14)
 
 Use the same Vercel, Render and Supabase architecture. The production Go service requires `verify-full` and a dedicated `promiseledger_runtime` login in `promiseledger_app`, with no table ownership or RLS bypass. Keep privileged migration credentials outside the service. The additive `0005` migration scopes the minimum pre-membership invitation lookup, membership locks and report labels that need narrowly defined database helpers. Application reads use the existing transaction actor context. The Linux Docker image bundles the patched Go toolchain output and the pinned PDF runtime.
 
-The production workspace preserves the established private-document and advisory boundaries. Start the public demo with BYOK off and Ollama disabled. The operator may later enable BYOK under the existing requester-owned credential, one-shot confirmation and bilateral permission rules. Hosted migration and login changes, SSL enforcement and public deployment remain separately authorized operator actions. [Production runbook](17-production-deployment.md) · [Phase 5 evidence](../evidence/phase-5/deployment-readiness.md)
+The production workspace preserves the established private-document and advisory boundaries. Start the public demo with BYOK off and Ollama disabled. The operator may later enable BYOK under the existing requester-owned credential, one-shot confirmation and bilateral permission rules. Hosted migration and login changes, SSL enforcement and public deployment remain separately authorized operator actions. [Production runbook](deployment.md) · [Phase 5 evidence](../evidence/phase-5/deployment-readiness.md)

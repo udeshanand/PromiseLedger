@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/components/auth-provider";
-import { api, apiForm, apiHTML, type ActivityEvent, type ActivityPage, type Agreement, type Obligation, type Term, type Version } from "@/lib/api";
+import { api, apiForm, apiHTML, type ActivityEvent, type ActivityPage, type Agreement, type Obligation, type Term, type Version } from "@/lib/promiseledger-api";
 
 const money = (minor: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(minor / 100);
 const formatUTC = (value: string) => new Intl.DateTimeFormat("en-IN", { timeZone: "UTC", year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", timeZoneName: "short" }).format(new Date(value));

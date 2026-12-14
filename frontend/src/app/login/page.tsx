@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AuthForm, type Credentials } from "@/components/auth-form";
 import { useAuth } from "@/components/auth-provider";
-import { getSupabaseBrowserClient } from "@/lib/supabase";
+import { getSupabaseBrowserClient } from "@/lib/supabase-browser-client";
 
 export default function LoginPage() {
   const router=useRouter();const {configured}=useAuth();

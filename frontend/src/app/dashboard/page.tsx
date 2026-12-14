@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "@/components/auth-provider";
-import { api, type Agreement } from "@/lib/api";
+import { api, type Agreement } from "@/lib/promiseledger-api";
 
 type Profile = { id: string; display_name: string };
 

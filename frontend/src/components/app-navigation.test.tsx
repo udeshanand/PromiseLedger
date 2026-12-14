@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { Navigation } from "./navigation";
+import { Navigation } from "./app-navigation";
 import { useAuth } from "./auth-provider";
 
 const replace = vi.fn();

@@ -4,20 +4,20 @@
 | Threat | Control / test |
 |---|---|
 | Cross-agreement IDOR | membership on every object lookup; third-account negative tests |
-| Invite theft/replay | 256-bit random token, digest at rest, expiry, verified email, single-use atomic redemption; redact URLs from logs |
+| Invite theft/replay | 256-bit server-secret HMAC token, digest at rest, expiry, verified email, single-use atomic redemption; redact URLs from logs |
 | Stale approval | immutable versions, hash binding, revision checks, concurrent approval test |
 | Malicious upload | size/type/magic validation, bounded parser, private storage, no execution, attachment download, reject encrypted/unsupported files |
 | Prompt injection | no tools, schema validation, human approval, adversarial fixtures |
 | Payment duplication | idempotency and row lock; concurrent confirmation test |
-| Audit tampering | append-only restricted role, hash verification and export checkpoints |
+| Audit tampering | append-only restricted role, hash verification; external checkpoints are deferred |
 | Credential leakage | env examples only, secret scanning, no service keys in UI, synthetic demo data |
 | JWT forgery | verify issuer/audience/signature/expiry via trusted JWKS; fail closed |
 | Abuse | per-user rate limits, bounded uploads and inference, exact CORS origins |
 ## Test matrix
 T01 two users join same agreement (R01); T02 expired/replayed/wrong-email invite rejected (R01); T03 unauthorized read/write denied across every endpoint (R01); T04 manual/import draft and AI disabled fallback (R02,R10); T05 stale approval and version diff (R03); T06 concurrent approvals activate once (R04); T07 submission revision and acceptance (R05); T08 duplicate payment and overpayment rejected (R06); T09 amendment preserves completed records (R07); T10 boundary-time overdue calculations (R08); T11 report totals and audit integrity (R09); T12 malformed model JSON and prompt injection (R10); T13 invalid upload and private download; T14 restart persistence; T15 closure requires both votes and settlement.
-Unit tests for rules and validators; integration tests against actual PostgreSQL migrations; Playwright two independent browser contexts plus unauthorized user. CI runs go test, go vet, frontend lint/typecheck/build and integration/E2E where configured. Never mark skipped tests passed. Use synthetic data. Release gate: all P0 acceptance tests pass, no unresolved critical/high security defects, reproducible setup, evidence pack reviewed.
+Unit tests for rules and validators; integration tests against actual PostgreSQL migrations; Playwright two independent browser contexts plus unauthorized user. The CI workflow runs Go tests against isolated PostgreSQL, Go vet/build, frontend lint/typecheck/tests/build, diagram rendering and secret checking. Hosted/browser results are tracked separately. Never mark skipped tests passed. Use synthetic data. Release gate: all P0 acceptance tests pass, no unresolved critical/high security defects, reproducible setup, evidence pack reviewed.
 ## Privacy
-Only authorized parties access shared documents. No public indexing or training uploads. Document retention and deletion policy must be defined before real customer use; demo uses synthetic data only. No claim of regulatory compliance or legally binding signature certification.
+Only authorized members access shared evidence. Imported documents stay owner-scoped, with optional external AI processing subject to bilateral provider grants and explicit per-run confirmation. Document retention and deletion policy must be defined before real customer use; demo uses synthetic data only. No claim of regulatory compliance or legally binding signature certification.
 
 ## Additional security and release tests
 | ID | Test |
@@ -36,8 +36,13 @@ Trust boundary: browsers are untrusted; Go API alone handles credentials; privat
 ## Privacy, retention and deletion policy (hackathon)
 The hosted service must visibly identify itself as a demonstration; all public demo agreements and evidence are synthetic. No real confidential agreements, credentials, personal data or raw private Codex transcripts in repository/evidence. Unapproved drafts and unreferenced uploads may be deleted by their authorized owner. Approved versions and referenced evidence cannot be unilaterally deleted. Completed agreements may be archived. Account deletion disables login and removes identity/profile credentials where supported; shared agreement, approval, payment, evidence and audit records remain with a pseudonymous actor reference to preserve the other party's record and audit continuity. Document deletion requests and retention duration remain a pre-real-customer policy decision; real-customer onboarding is blocked pending privacy/retention review. No regulatory compliance or production-readiness claim.
 
-All document/evidence objects are private. Every download checks current membership and authorization before issuing a 60-second signed URL. Issued URLs remain usable until expiry even if access is revoked afterward; minimize this exposure and never issue permanent public URLs. Preserve original filename, MIME type, size, SHA-256, uploader and upload timestamp.
 
-## Phase 1 foundation verification
+## Private Storage and authorization
 
-Phase 1 adds automated unit tests for configuration rejection, JWT signature/issuer/audience/expiry, agreement-scoped role resolution, JCS/NFC hashing, audit hash verification, idempotency fingerprinting, standard health/CORS/auth responses, and storage authorization/path/type/size/content checks. These unit tests use synthetic data and in-memory transports. PostgreSQL migration/RLS/payment-guard/idempotency replay/audit concurrency tests are wired to `TEST_DATABASE_URL`; they are not evidence of execution unless they ran against a dedicated database. Supabase public JWKS/Auth settings were checked read-only; real account flows, redirect allowlist, database, private bucket and browser integration remain separate checks. See `evidence/phase-1/` for actual results.
+The Go Storage adapter uses one configured private bucket, `promiseledger-private`, with a server-only credential. Browser credentials cannot read objects directly. Current agreement members may download shared evidence. Raw imported TXT/PDF and parsed text require the requester to be both the uploader and a current agreement member. Suggestion sharing has a separate route and does not grant document access. Go verifies authorization before issuing 60-second signed URLs. Issued URLs remain usable until expiry. File metadata includes original filename, MIME type, size, SHA-256, uploader and time. [Hosted Storage checks](../evidence/hosted-integration/hosted-supabase-migration-and-e2e.md#hosted-private-storage)
+
+## Runtime and release verification
+
+Go verifies JWT signature, configured algorithm, issuer, audience, authenticated role and lifetime, and checks agreement roles from the database. The approved development owner connection bypasses table RLS. The public release gates require the separately authorized restricted runtime, verified TLS on both connection legs, public HTTPS and exact CORS, actual SMTP/signup/recovery verification, and tested Storage permissions on the deployed revision. BYOK keys stay in request memory and require ingress controls before public enablement. [AI credential and consent boundary](ai-governance.md#credentials-and-consent) · [Deployment gates](deployment.md#phase-6-checklist-and-rollback)
+
+The two-party development flow and real hosted Storage checks passed in the synthetic cutover. Local production-like fixtures verified restricted privileges and Auth behavior. The public gates and live cloud provider smokes are still pending. Independent recovery, managed backup gaps, privacy/retention review and real-customer use remain tracked separately. [Phase 5 rehearsal](../evidence/phase-5/deployment-readiness.md) · [Open verification backlog](../evidence/final-verification-backlog.md)

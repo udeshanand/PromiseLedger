@@ -4,8 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "@/components/auth-provider";
-import { api, type Agreement, type Term, type Version } from "@/lib/api";
-import { ExecutionPanel } from "@/components/execution-panel";
+import { api, type Agreement, type Term, type Version } from "@/lib/promiseledger-api";
+import { ExecutionPanel } from "@/components/agreement-execution-panel";
 import { AIExtractionPanel, type DraftSuggestion } from "@/components/ai-extraction-panel";
 
 const emptyTerm = (): Term => ({ stable_term_key: "", description: "", acceptance_criteria: [], due_at: null, review_days: 2, payment_due_days: 3, amount_minor: 0 });

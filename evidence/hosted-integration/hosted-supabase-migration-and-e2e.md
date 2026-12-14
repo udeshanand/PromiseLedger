@@ -10,7 +10,7 @@ The existing Supabase project now supplies PostgreSQL, Auth and private Storage 
 
 The developer approved the `0002` migration, the `0003` migration after Phase 3 verification and security review, persistent local app settings, and synthetic Auth, Storage and application validation. The preserved encrypted application archive authenticated and passed 18 isolated restore assertions in the earlier original-profile exercise. Its SHA-256 matched and the DPAPI-protected key was present in this preflight. The accepted recovery point depends on the original Windows profile. Independent recovery was deferred and no second custodian was required. Managed backups and PITR are unavailable. The archive covers the application schema, rows and ledger, with Auth identities, Storage object bytes, managed settings and role passwords outside its scope.
 
-Both migrations required official-CA `verify-full`. The developer accepted temporarily disabled server-side SSL enforcement, the observed upstream `pg_stat_ssl.ssl=false` and the owner runtime for synthetic data. Verify persistent TLS under the eventual public runtime and enable SSL enforcement before public deployment. [Developer decisions](../decision-log.md#hosted-development-cutover) · [Prior recovery evidence](../phase-3/h2a-closure-verification.md) · [ADR-22](../../docs/02-architecture.md#adr-22--synthetic-hosted-development-cutover-2026-12-12)
+Both migrations required official-CA `verify-full`. The developer accepted temporarily disabled server-side SSL enforcement, the observed upstream `pg_stat_ssl.ssl=false` and the owner runtime for synthetic data. Verify persistent TLS under the eventual public runtime and enable SSL enforcement before public deployment. [Developer decisions](../decision-log.md#hosted-development-cutover) · [Prior recovery evidence](../phase-3/h2a-closure-verification.md) · [ADR-22](../../docs/architecture.md#adr-22--synthetic-hosted-development-cutover-2026-12-12)
 
 ## Host and backup preflight
 
@@ -123,6 +123,6 @@ ollama serve
 .\scripts\dev.ps1 -Target frontend -Action dev
 ```
 
-Open `http://localhost:3000` and verify the Go API at `http://localhost:8080/health/ready`. Keep the official CA readable by the Go process. The current development ledger is already at `0003`. Use the Docker harness for fresh, upgrade and destructive test cases. [Development setup](../../docs/13-local-development.md)
+Open `http://localhost:3000` and verify the Go API at `http://localhost:8080/health/ready`. Keep the official CA readable by the Go process. At the time of this cutover, the development ledger reached `0003`. See [the later Phase 4C ledger](../phase-4c/hosted-acceptance.md#final-hosted-migration-ledger). Use the Docker harness for fresh, upgrade and destructive test cases. [Development setup](../../docs/development.md)
 
 Remaining MVP limits are original-profile recovery, unavailable managed backups and PITR, temporarily disabled upstream SSL enforcement, the owner database runtime, and deferred Auth inbox/recovery testing. Production privacy, retention, recovery and least-privilege review remain open. The local model can return empty drafts or time out, so manual editing remains available. Phase 4C requires separate authorization.

@@ -10,7 +10,7 @@ The private workspace supports manual editing, loopback Ollama and request-only 
 
 The existing working tree contained Phase 2 through 4B implementation, evidence and hosted cutover files. Git history and the current working tree were reviewed together. The Phase 4C change extends existing files in place. The earlier delivery proposal split Gemini into a second milestone and the hosted Phase 4B gate rejected BYOK. The developer's later request authorizes both adapters from the loopback development app, with hosted `0004` subject to separate approval. The request-only lifecycle agrees with ADR-09. Bilateral scope and the committed admission cutoff follow ADR-12 and ADR-20.
 
-Reused `ai.Provider`, the loopback gate, bounded line selection, strict JSON and citation validation, document ownership and parser, expiry-bound previews, personal preferences, run reservation, private artifacts, sharing and draft editor components. Added the two HTTP adapters and metadata checks, provider selection and consent binding, revocable consent, shared per-user quota, transient browser key control and safe transport handling. [Implementation and ADR](../../docs/16-phase-4c-byok.md)
+Reused `ai.Provider`, the loopback gate, bounded line selection, strict JSON and citation validation, document ownership and parser, expiry-bound previews, personal preferences, run reservation, private artifacts, sharing and draft editor components. Added the two HTTP adapters and metadata checks, provider selection and consent binding, revocable consent, shared per-user quota, transient browser key control and safe transport handling. [Implementation and ADR](../../docs/ai-governance.md)
 
 ## Provider verification
 
@@ -21,7 +21,7 @@ Reused `ai.Provider`, the loopback gate, bounded line selection, strict JSON and
 | Google Gemini · `gemini-3.5-flash-lite` | Loopback HTTP fixtures cover both operations, the metadata check and failure taxonomy. Go/PostgreSQL and isolated Edge verified permissions and the exact-preview workflow. | Pending. No developer-provided key was available for this run. |
 | OpenAI · `gpt-5.4-mini-2026-03-17` | Same contract and isolated workspace coverage, including strict structured output, bearer header and `store:false`. | Pending. No developer-provided key was available for this run. |
 
-The initial hosted rerun stopped at a 404 preloading the approved Ollama tag. `ollama list` showed an empty cache. `ollama pull qwen2.5:3b` restored the tag and verified the digest. The next run completed the hosted workflow. Neither provider received a live BYOK request or document. Official model and REST references are linked from the provider contract. [Provider contracts](../../docs/16-phase-4c-byok.md#provider-contracts)
+The initial hosted rerun stopped at a 404 preloading the approved Ollama tag. `ollama list` showed an empty cache. `ollama pull qwen2.5:3b` restored the tag and verified the digest. The next run completed the hosted workflow. Neither provider received a live BYOK request or document. Official model and REST references are linked from the provider contract. [Provider contracts](../../docs/ai-governance.md#provider-contracts)
 
 ## Focused security review
 
@@ -60,4 +60,4 @@ The browser harnesses are ignored local test files. Evidence includes observatio
 
 ## Remaining acceptance gates
 
-Obtain separate authorization for hosted migration `0004`, verify its effective hosted grants and preserved records, then run one synthetic smoke for each live provider using the key owner's masked local workspace input. Leave public deployment, restricted runtime identity, independent recovery and end-to-end deployment TLS in the separate release gate. [Secure operator and migration procedure](../../docs/16-phase-4c-byok.md#configuration-and-operator-verification)
+Obtain separate authorization for hosted migration `0004`, verify its effective hosted grants and preserved records, then run one synthetic smoke for each live provider using the key owner's masked local workspace input. Leave public deployment, restricted runtime identity, independent recovery and end-to-end deployment TLS in the separate release gate. [Live operator verification](../../docs/development.md#byok-verification) · [Migration procedure](../../docs/deployment.md#database-and-tls)

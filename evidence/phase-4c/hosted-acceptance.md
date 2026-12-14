@@ -60,7 +60,7 @@ The initial fixture response omitted required provider envelope fields and Go re
 
 ## Consent scope
 
-Cloud processing permission is agreement- and provider-scoped. An exclusively private import still requires both parties' provider grants because the preview and dispatch use the same authorization path for all agreement sources. The consent grant leaves originals, parsed text and run history requester-only. A confirmed run sends only the previewed excerpt. The consent policy was preserved. [Phase 4C contract](../../docs/16-phase-4c-byok.md#credentials-and-consent)
+Cloud processing permission is agreement- and provider-scoped. An exclusively private import still requires both parties' provider grants because the preview and dispatch use the same authorization path for all agreement sources. The consent grant leaves originals, parsed text and run history requester-only. A confirmed run sends only the previewed excerpt. The consent policy was preserved. [Phase 4C contract](../../docs/ai-governance.md#credentials-and-consent)
 
 ## Regression and security checks
 
@@ -78,8 +78,8 @@ The focused review covered key handling, provider dispatch, consent admission an
 
 ## Deployment gates
 
-Public activation requires separate authorization, live provider smokes, a restricted runtime identity, verified persistent TLS and SSL enforcement on both database connection legs, and verified HTTPS/CORS and ingress/telemetry credential controls. Registration-email delivery, privacy and retention review, independent recovery, and unavailable managed backups and PITR remain recorded limits. [Release runbook](../../docs/10-deployment.md) · [Verification backlog](../final-verification-backlog.md)
+Public activation requires separate authorization, live provider smokes, a restricted runtime identity, verified persistent TLS and SSL enforcement on both database connection legs, and verified HTTPS/CORS and ingress/telemetry credential controls. Registration-email delivery, privacy and retention review, independent recovery, and unavailable managed backups and PITR remain recorded limits. [Release runbook](../../docs/deployment.md) · [Verification backlog](../final-verification-backlog.md)
 
-When each key owner has authorized access, the remaining verification is one model metadata check, one synthetic extraction and one cited drafting request per provider from the masked loopback workspace. Keep hosted deployment and Phase 5 separately gated. [Operator verification procedure](../../docs/16-phase-4c-byok.md#configuration-and-operator-verification)
+When each key owner has authorized access, the remaining verification is one model metadata check, one synthetic extraction and one cited drafting request per provider from the masked loopback workspace. Keep hosted deployment and Phase 5 separately gated. [Operator verification procedure](../../docs/development.md#byok-verification)
 
 This pass updated the README and operating contract, delivery, deployment and local-development guides, the Phase 4C contract, and the evidence index, decision log, risk register, verification backlog and model-usage log. Application source files and original migration files retained their existing working-tree contents. BYOK was enabled only in the test process. The loopback services and isolated test database were stopped after verification, with the test volume preserved. Synthetic hosted verification records were retained. No commit, push, public deployment or SSL setting change was made.

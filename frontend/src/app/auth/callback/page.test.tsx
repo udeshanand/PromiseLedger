@@ -7,7 +7,7 @@ const auth = vi.hoisted(() => ({
   replace: vi.fn(), exchangeCodeForSession: vi.fn(), updateUser: vi.fn(), signOut: vi.fn(),
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => auth }));
-vi.mock("@/lib/supabase", () => ({ getSupabaseBrowserClient: () => ({ auth }) }));
+vi.mock("@/lib/supabase-browser-client", () => ({ getSupabaseBrowserClient: () => ({ auth }) }));
 
 describe("authentication callback", () => {
   beforeEach(() => {

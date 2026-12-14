@@ -55,7 +55,7 @@
 | Risk | Severity | Evidence and next action |
 |---|---|---|
 | RSK-26 Managed and independent recovery | High | The developer accepted the verified original-profile recovery point for the synthetic MVP. Independent recovery is deferred and managed backups and PITR are unavailable. The application archive excludes Auth identities, Storage bytes, managed settings and role passwords. [Recovery runbook](phase-3/operator-backup-recovery.md) |
-| RSK-27 Pooler-to-database TLS enforcement disabled | High | The developer accepted disabled enforcement temporarily. Client `verify-full` was used for both migrations and is persisted for the local backend. The observed upstream `ssl=false` requires remediation and persistent TLS verification in the actual runtime before public deployment. [TLS activation and test instructions](../docs/10-deployment.md#verified-tls-for-postgresql-clients) |
+| RSK-27 Pooler-to-database TLS enforcement disabled | High | The developer accepted disabled enforcement temporarily. Client `verify-full` was used for both migrations and is persisted for the local backend. The observed upstream `ssl=false` requires remediation and persistent TLS verification in the actual runtime before public deployment. [TLS activation and test instructions](../docs/deployment.md#verified-tls-for-postgresql-clients) |
 
 ## Phase 4C risks
 
@@ -70,6 +70,6 @@
 
 | Risk | Remaining check |
 |---|---|
-| Hosted owner and upstream TLS | Restricted runtime and TLS passed locally. Apply `0005`, provision the hosted non-owner login, enable SSL enforcement and verify both actual connection legs before launch. [Database and TLS](../docs/17-production-deployment.md#database-and-tls) |
-| Public email | The built-in Supabase sender cannot reach non-team users. Verify current custom SMTP configuration and confirm real registration and recovery with a controlled inbox. [Authentication and email](../docs/17-production-deployment.md#authentication-and-email) |
-| Free hosting and optional providers | Confirm Vercel and event eligibility. Render Free cold starts and PDF latency need a public smoke. Keep BYOK disabled until the operator verifies live provider access. [Hosting compatibility](../docs/17-production-deployment.md#architecture-and-hosting) |
+| Hosted owner and upstream TLS | Restricted runtime and TLS passed locally. Apply `0005`, provision the hosted non-owner login, enable SSL enforcement and verify both actual connection legs before launch. [Database and TLS](../docs/deployment.md#database-and-tls) |
+| Public email | The built-in Supabase sender cannot reach non-team users. Verify current custom SMTP configuration and confirm real registration and recovery with a controlled inbox. [Authentication and email](../docs/deployment.md#authentication-and-email) |
+| Free hosting and optional providers | Confirm Vercel and event eligibility. Render Free cold starts and PDF latency need a public smoke. Keep BYOK disabled until the operator verifies live provider access. [Hosting compatibility](../docs/deployment.md#architecture-and-hosting) |

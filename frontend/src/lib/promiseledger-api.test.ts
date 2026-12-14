@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { api } from "./api";
+import { api } from "./promiseledger-api";
 import type { Session } from "@supabase/supabase-js";
 
 const session = { access_token: "synthetic-test-token" } as Session;

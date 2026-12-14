@@ -30,7 +30,7 @@ var (
 	pdfSlot           = make(chan struct{}, 1)
 )
 
-//go:embed pdf_text.py
+//go:embed pdf_text_extractor.py
 var pdfScript string
 
 // ParseDocument returns canonical text by page. The single TXT entry has no page number.

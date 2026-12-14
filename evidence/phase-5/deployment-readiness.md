@@ -6,7 +6,7 @@
 
 ## Executive summary
 
-Phase 5 prepared a manual-first public demo on Vercel, Render and the existing Supabase project. The Go image starts with a restricted PostgreSQL login and explicit hostname-verified TLS. Phase 5 used only local disposable PostgreSQL databases for writes and tests. Phase 6 must authorize the hosted migration and login changes, enable and verify upstream TLS, set the actual deployment configuration, and verify public auth and email. Live Gemini and OpenAI access remain optional for the initial demo. [Operator checklist and rollback](../../docs/17-production-deployment.md#phase-6-checklist-and-rollback)
+Phase 5 prepared a manual-first public demo on Vercel, Render and the existing Supabase project. The Go image starts with a restricted PostgreSQL login and explicit hostname-verified TLS. Phase 5 used only local disposable PostgreSQL databases for writes and tests. Phase 6 must authorize the hosted migration and login changes, enable and verify upstream TLS, set the actual deployment configuration, and verify public auth and email. Live Gemini and OpenAI access remain optional for the initial demo. [Operator checklist and rollback](../../docs/deployment.md#phase-6-checklist-and-rollback)
 
 ## Phase 4C entry verification
 
@@ -39,9 +39,9 @@ The real restricted login exercised agreement creation, email-bound invites and 
 
 ## TLS, PDF and platform compatibility
 
-The locally built production image migrated disposable PostgreSQL with `verify-full`. A matching hostname and synthetic trusted CA gave TLS 1.3 on the isolated database connection. Connecting with the same CA and a mismatched hostname rejected startup. The public pooler-to-database leg remains unverified and was last observed as `ssl=false` in Phase 4C. The operator must install the official CA and independently verify TLS on both legs after enabling enforcement. [TLS operator steps](../../docs/17-production-deployment.md#database-and-tls)
+The locally built production image migrated disposable PostgreSQL with `verify-full`. A matching hostname and synthetic trusted CA gave TLS 1.3 on the isolated database connection. Connecting with the same CA and a mismatched hostname rejected startup. The public pooler-to-database leg remains unverified and was last observed as `ssl=false` in Phase 4C. The operator must install the official CA and independently verify TLS on both legs after enabling enforcement. [TLS operator steps](../../docs/deployment.md#database-and-tls)
 
-The image used Go 1.26.12 and Python 3.13.18 with hash-pinned `pypdf` 7.3.1, CA certificates and runtime UID 10001. It reached readiness at 0.1 CPU and 512 MB with a read-only root and temporary upload space. Linux retains the 256 MiB parser address-space cap, four-second deadline, one parser slot and text/page/stream limits. Actual Render cold-start and PDF latency remain to be checked. Vercel Hobby eligibility, Render free-instance constraints, Supabase free capacity and the existing SMTP sender requirement are recorded in the deployment guide. [Hosting limits and PDF](../../docs/17-production-deployment.md#architecture-and-hosting)
+The image used Go 1.26.12 and Python 3.13.18 with hash-pinned `pypdf` 7.3.1, CA certificates and runtime UID 10001. It reached readiness at 0.1 CPU and 512 MB with a read-only root and temporary upload space. Linux retains the 256 MiB parser address-space cap, four-second deadline, one parser slot and text/page/stream limits. Actual Render cold-start and PDF latency remain to be checked. Vercel Hobby eligibility, Render free-instance constraints, Supabase free capacity and the existing SMTP sender requirement are recorded in the deployment guide. [Hosting limits and PDF](../../docs/deployment.md#architecture-and-hosting)
 
 ## Production-like rehearsal
 
@@ -78,4 +78,4 @@ The focused scope covered Auth verification, actor and agreement isolation, role
 
 ## Phase 6 operator actions
 
-Confirm Vercel Hobby and event eligibility or use an existing eligible project. Authorize the `0005` cutover and runtime login, install the official CA and enable Supabase SSL enforcement in an approved window. Configure the exact final URLs, Auth signing key and custom SMTP or confirm an existing authorized SMTP sender. Deploy the reviewed service and build manually, then complete the external synthetic browser and non-team inbox smoke. Keep BYOK off for the first public release unless separately enabled with authorized keys. [Ordered checklist](../../docs/17-production-deployment.md#phase-6-checklist-and-rollback)
+Confirm Vercel Hobby and event eligibility or use an existing eligible project. Authorize the `0005` cutover and runtime login, install the official CA and enable Supabase SSL enforcement in an approved window. Configure the exact final URLs, Auth signing key and custom SMTP or confirm an existing authorized SMTP sender. Deploy the reviewed service and build manually, then complete the external synthetic browser and non-team inbox smoke. Keep BYOK off for the first public release unless separately enabled with authorized keys. [Ordered checklist](../../docs/deployment.md#phase-6-checklist-and-rollback)

@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { api } from "@/lib/api";
+import { api } from "@/lib/promiseledger-api";
 import { PrivateAIWorkspace, type CloudModels } from "./private-ai-workspace";
 import { ReviewSuggestion, type DraftSuggestion, type Extraction, type Preview } from "./ai-suggestion-review";
 import styles from "./ai-extraction-panel.module.css";

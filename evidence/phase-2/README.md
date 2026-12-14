@@ -6,7 +6,7 @@ This file preserves the initial implementation pass. Its original test snapshots
 
 ## Scope and inventory
 
-The authoritative Phase 2 row in `docs/08-delivery.md` is “draft, version, diff, dual approval; concurrency tests.” The related `docs/01`, `03`, `04`, and `05` contracts require two authenticated parties to connect through a verified-email, expiring, single-use invitation; immutable proposed terms; hash-bound approvals; and transactional activation. Phase 3 owns submission/evidence, review, payment, risk, amendment and report. The existing 16 domain tables, constraints, audit chain, canonical hash and JWT verifier were reused. No schema change was needed.
+The authoritative Phase 2 row in the [historical delivery plan](../planning/delivery-plan.md) is “draft, version, diff, dual approval; concurrency tests.” The related product, workflow, data and API contracts require two authenticated parties to connect through a verified-email, expiring, single-use invitation; immutable proposed terms; hash-bound approvals; and transactional activation. Phase 3 owns submission/evidence, review, payment, risk, amendment and report. The existing 16 domain tables, constraints, audit chain, canonical hash and JWT verifier were reused. No schema change was needed.
 
 Before editing, the working tree had uncommitted Phase 1 follow-up changes in README, config, Storage, deployment/local docs, navigation and evidence, plus untracked `.agents/`, `skills-lock.json`, `frontend/AGENTS.md`, and Phase 1 evidence/tests. Those changes were preserved. No baseline conflict required an ADR. ADR-18's owner PostgreSQL runtime bypasses RLS, so Go membership/role queries are the effective Phase 2 access boundary. The current implementation is not evidence of runtime RLS enforcement.
 
@@ -19,7 +19,7 @@ Before editing, the working tree had uncommitted Phase 1 follow-up changes in RE
 
 ## API and schema
 
-Reused: `GET /health/live`, `GET /health/ready`, `GET /api/v1/me`. Added: `GET, POST /api/v1/agreements`; `GET /api/v1/agreements/{id}`; `GET, POST /api/v1/agreements/{id}/invites`; `DELETE /api/v1/agreements/{id}/invites/{invite_id}`; `POST /api/v1/invites/redeem`; `GET, POST /api/v1/agreements/{id}/versions`; `PUT /api/v1/agreements/{id}/versions/{v}`; `POST /api/v1/agreements/{id}/versions/{v}/propose`; `POST /api/v1/agreements/{id}/versions/{v}/approve`. Details are in `docs/05-api.md`.
+Reused: `GET /health/live`, `GET /health/ready`, `GET /api/v1/me`. Added: `GET, POST /api/v1/agreements`; `GET /api/v1/agreements/{id}`; `GET, POST /api/v1/agreements/{id}/invites`; `DELETE /api/v1/agreements/{id}/invites/{invite_id}`; `POST /api/v1/invites/redeem`; `GET, POST /api/v1/agreements/{id}/versions`; `PUT /api/v1/agreements/{id}/versions/{v}`; `POST /api/v1/agreements/{id}/versions/{v}/propose`; `POST /api/v1/agreements/{id}/versions/{v}/approve`. See the [API reference](../../docs/api-reference.md#agreements-invitations-and-versions).
 
 No migration was created or applied in this pass. The applied Phase 1 `0001_foundation.sql` already contains agreements, memberships, invitations, versions, terms, approvals, obligations, composite keys, triggers and relevant indexes. Phase 2 migration compatibility is therefore structural reuse, not a newly executed migration result. Isolated constraint/concurrency behavior is still unverified without `TEST_DATABASE_URL`.
 

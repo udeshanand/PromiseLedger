@@ -2,10 +2,10 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Session } from "@supabase/supabase-js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { api } from "@/lib/api";
+import { api } from "@/lib/promiseledger-api";
 import { AIExtractionPanel } from "./ai-extraction-panel";
 
-vi.mock("@/lib/api", () => ({ api: vi.fn(), apiForm: vi.fn() }));
+vi.mock("@/lib/promiseledger-api", () => ({ api: vi.fn(), apiForm: vi.fn() }));
 
 const cloudModels = { gemini: "gemini-fixture-model", openai: "openai-fixture-model" };
 const session = (id: string) => ({ access_token: `fixture-${id}`, user: { id } }) as Session;
