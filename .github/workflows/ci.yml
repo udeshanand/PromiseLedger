@@ -90,6 +90,8 @@ jobs:
         run: npm ci
       - name: Validate and render documentation diagrams
         working-directory: tools/mermaid
+        env:
+          PUPPETEER_EXECUTABLE_PATH: /opt/google/chrome/chrome
         run: npm run validate
       - name: Check repository for secrets
         run: node scripts/check-secrets.mjs
