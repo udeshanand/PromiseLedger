@@ -2,6 +2,8 @@ name: CI
 
 on:
   push:
+    branches:
+      - main
   pull_request:
 
 permissions:
@@ -12,25 +14,37 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:16
+        image: postgres:17.12-bookworm
         env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
+          POSTGRES_USER: promiseledger_test
+          POSTGRES_PASSWORD: ci-only-test-password
           POSTGRES_DB: promiseledger_test
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U postgres -d promiseledger_test"
+          --health-cmd "pg_isready -U promiseledger_test -d promiseledger_test"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
     env:
-      TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/promiseledger_test?sslmode=disable
+      TEST_DATABASE_URL: postgresql://promiseledger_test:ci-only-test-password@localhost:5432/promiseledger_test?sslmode=disable
     steps:
       - uses: actions/checkout@v4
+      - name: Verify protected SQL checksums
+        shell: bash
+        run: |
+          sha256sum --check --strict <<'SHA256'
+          96ed65479183a9241bb3c47dda155c98de702749982798a7e48604d407e78901  backend/internal/database/migrations/0001_foundation.sql
+          a5e5d572fb0023c71c8f1a75cecad9623f26de8aed49dcc89e6f2aab1e156b11  backend/internal/database/migrations/0002_phase3_closure_votes.sql
+          92460d79d606aa90a73b3c9d079da881266ea45a98ba94de8fe3eaa90b159971  backend/internal/database/migrations/0003_phase4b_private_ai.sql
+          b2e9caf89c1d8c941dfa54afde79d7e6432559d1f64240f50a97f754d06b80d5  backend/internal/database/migrations/0004_phase4c_byok.sql
+          30cce773fc957fff869a504c7dfcb9b9d69416d608e949264a9ec22b8e0ea22a  backend/internal/database/migrations/0005_restricted_runtime.sql
+          8badd2db1229bd9ff943002a5703be5972a7f754d1fff8fb2f8de3c9785d187a  scripts/phase3-hosted-bundle.sql
+          53f675eb7a03f6403f8c1c2660a1bb4f31e0e285e8de546f04bd433aeb3e59f4  scripts/phase4b-hosted-bundle.sql
+          SHA256
       - uses: actions/setup-go@v5
         with:
-          go-version: '1.25.0'
+          go-version-file: backend/go.mod
           cache-dependency-path: backend/go.sum
       - uses: actions/setup-node@v4
         with:
@@ -66,12 +80,18 @@ jobs:
         run: npm run test
       - name: Frontend production build
         working-directory: frontend
+        env:
+          NEXT_PUBLIC_API_URL: https://api.example.invalid
+          NEXT_PUBLIC_SUPABASE_URL: https://auth.example.invalid
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_fixture
         run: npm run build
       - name: Install Mermaid renderer
         working-directory: tools/mermaid
         run: npm ci
       - name: Validate and render documentation diagrams
         working-directory: tools/mermaid
+        env:
+          PUPPETEER_EXECUTABLE_PATH: /opt/google/chrome/chrome
         run: npm run validate
       - name: Check repository for secrets
         run: node scripts/check-secrets.mjs

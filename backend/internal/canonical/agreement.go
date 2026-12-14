@@ -3,7 +3,6 @@ package canonical
 import (
 	"bytes"
 	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"io"
@@ -45,8 +44,6 @@ func Hash(input []byte) (digest [32]byte, canonical []byte, err error) {
 	digest = sha256.Sum256(canonical)
 	return digest, canonical, nil
 }
-
-func Hex(digest [32]byte) string { return hex.EncodeToString(digest[:]) }
 
 func decodeValue(decoder *json.Decoder) (any, error) {
 	token, err := decoder.Token()

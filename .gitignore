@@ -3,12 +3,15 @@
 .env.*
 !.env.example
 !**/.env.example
+.test-postgres.env
+.test-postgres17.env
 *.pem
 *.key
 *.p12
 *.pfx
 
 # Local/private data and model artifacts
+/.agents/skills/
 data/
 uploads/
 private/
@@ -32,3 +35,4 @@ vendor/
 Thumbs.db
 .idea/
 .vscode/
+.h2a-private-key/

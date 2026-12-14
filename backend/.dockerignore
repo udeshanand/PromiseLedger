@@ -1,0 +1,9 @@
+**
+!go.mod
+!go.sum
+!requirements-production.txt
+!cmd/
+!cmd/**
+!internal/
+!internal/**
+**/*_test.go

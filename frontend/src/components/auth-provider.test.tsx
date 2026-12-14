@@ -1,9 +1,9 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AuthProvider, useAuth } from "./auth-provider";
-import { getSupabaseBrowserClient } from "@/lib/supabase";
+import { getSupabaseBrowserClient } from "@/lib/supabase-browser-client";
 
-vi.mock("@/lib/supabase", () => ({ getSupabaseBrowserClient: vi.fn() }));
+vi.mock("@/lib/supabase-browser-client", () => ({ getSupabaseBrowserClient: vi.fn() }));
 
 const session = { access_token: "test-token", user: { id: "user-1", email: "user@example.test" } };
 

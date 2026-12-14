@@ -7,21 +7,29 @@ import (
 	"encoding/json"
 	"log/slog"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/promiseledger/promiseledger/backend/internal/ai"
 	"github.com/promiseledger/promiseledger/backend/internal/auth"
 	"github.com/promiseledger/promiseledger/backend/internal/config"
 	"github.com/promiseledger/promiseledger/backend/internal/database"
+	"github.com/promiseledger/promiseledger/backend/internal/storage"
 )
 
 type Server struct {
-	cfg      config.Config
-	pool     *pgxpool.Pool
-	logger   *slog.Logger
-	verifier *auth.Verifier
-	handler  http.Handler
+	cfg         config.Config
+	pool        *pgxpool.Pool
+	logger      *slog.Logger
+	verifier    *auth.Verifier
+	objectStore storage.ObjectStore
+	authClient  *http.Client
+	ai          *ai.Service
+	cloud       cloudAI
+	cloudRuns   *ai.Service
+	handler     http.Handler
 }
 type requestIDKey struct{}
 type errorEnvelope struct {
@@ -39,11 +47,30 @@ func NewServer(cfg config.Config, pool *pgxpool.Pool, logger *slog.Logger) *Serv
 	if logger == nil {
 		logger = slog.Default()
 	}
-	s := &Server{cfg: cfg, pool: pool, logger: logger, verifier: auth.NewVerifier(cfg)}
+	s := &Server{cfg: cfg, pool: pool, logger: logger, verifier: auth.NewVerifier(cfg), authClient: &http.Client{
+		Timeout: 5 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	}}
+	s.ai = localAI(cfg)
+	if cfg.ByokEnabled && cfg.PrivateAIEnabled {
+		timeout := time.Duration(cfg.ByokTimeoutSec) * time.Second
+		if timeout <= 0 {
+			timeout = 12 * time.Second
+		}
+		s.cloud, s.cloudRuns = ai.NewCloud(timeout), ai.NewService(nil, "")
+	}
+	if cfg.StorageBackendKey != "" && cfg.SupabaseURL != "" {
+		s.objectStore = storage.Supabase{BaseURL: cfg.SupabaseURL, BackendKey: cfg.StorageBackendKey, Bucket: cfg.StorageBucket}
+	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health/live", s.live)
 	mux.HandleFunc("GET /health/ready", s.ready)
 	mux.Handle("GET /api/v1/me", s.verifier.Middleware(http.HandlerFunc(s.me)))
+	s.registerAgreementRoutes(mux)
+	s.registerPhase3Routes(mux)
+	s.registerAIRoutes(mux)
+	if cfg.PrivateAIEnabled {
+		s.registerPrivateAIRoutes(mux)
+	}
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, http.StatusNotFound, "not_found", "Resource not found.", nil)
 	})
@@ -87,7 +114,7 @@ func (s *Server) me(w http.ResponseWriter, r *http.Request) {
 		return tx.QueryRow(r.Context(), `SELECT id::text,display_name FROM public.profiles WHERE id=$1`, principal.UserID).Scan(&profile.ID, &profile.DisplayName)
 	})
 	if err != nil {
-		s.logger.Error("profile retrieval failed", "request_id", requestID(r.Context()), "error", err)
+		s.logger.Error("profile retrieval failed", "request_id", requestID(r.Context()))
 		writeError(w, r, http.StatusInternalServerError, "internal_error", "The request could not be completed.", nil)
 		return
 	}
@@ -99,6 +126,9 @@ func (s *Server) middleware(next http.Handler) http.Handler {
 	for _, origin := range s.cfg.CORSOrigins {
 		allowed[origin] = struct{}{}
 	}
+	var budget requestBudget
+	requests := make(chan struct{}, 16)
+	uploads := make(chan struct{}, 2)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		started := time.Now()
 		rid := newRequestID()
@@ -106,13 +136,14 @@ func (s *Server) middleware(next http.Handler) http.Handler {
 		w.Header().Set("X-Request-ID", rid)
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("Referrer-Policy", "no-referrer")
+		w.Header().Set("Vary", "Origin")
+		w.Header().Set("Cache-Control", "no-store")
 		if origin := r.Header.Get("Origin"); origin != "" {
 			if _, ok := allowed[origin]; !ok {
 				writeError(w, r.WithContext(ctx), http.StatusForbidden, "cors_denied", "Origin is not allowed.", nil)
 				return
 			}
 			w.Header().Set("Access-Control-Allow-Origin", origin)
-			w.Header().Set("Vary", "Origin")
 		}
 		if r.Method == http.MethodOptions {
 			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
@@ -121,10 +152,44 @@ func (s *Server) middleware(next http.Handler) http.Handler {
 			w.WriteHeader(http.StatusNoContent)
 			return
 		}
-		r.Body = http.MaxBytesReader(w, r.Body, s.cfg.BodyLimitBytes)
+		bodyLimit := s.cfg.BodyLimitBytes
+		if strings.HasPrefix(r.URL.Path, "/api/v1/obligations/") && strings.HasSuffix(r.URL.Path, "/evidence") && strings.HasPrefix(strings.ToLower(r.Header.Get("Content-Type")), "multipart/form-data") {
+			bodyLimit = storage.MaxUploadBytes + 1<<20
+		}
+		if s.cfg.PrivateAIEnabled && r.Method == http.MethodPost && strings.HasPrefix(r.URL.Path, "/api/v1/agreements/") && strings.HasSuffix(r.URL.Path, "/documents") {
+			bodyLimit = storage.MaxUploadBytes + 1<<16
+		}
+		if s.cfg.Environment == "production" && strings.HasPrefix(r.URL.Path, "/api/") {
+			throttle := func() {
+				w.Header().Set("Retry-After", "1")
+				writeError(w, r.WithContext(ctx), http.StatusTooManyRequests, "rate_limited", "The service is busy. Retry shortly.", nil)
+			}
+			if !budget.take(started) {
+				throttle()
+				return
+			}
+			select {
+			case requests <- struct{}{}:
+				defer func() { <-requests }()
+			default:
+				throttle()
+				return
+			}
+			if bodyLimit > s.cfg.BodyLimitBytes {
+				select {
+				case uploads <- struct{}{}:
+					defer func() { <-uploads }()
+				default:
+					throttle()
+					return
+				}
+			}
+		}
+		r.Body = http.MaxBytesReader(w, r.Body, bodyLimit)
 		timeout := time.Duration(s.cfg.RequestTimeoutSec) * time.Second
 		requestCtx, cancel := context.WithTimeout(ctx, timeout)
 		defer cancel()
+		handled := r.WithContext(requestCtx)
 		tracked := &trackedWriter{ResponseWriter: w}
 		defer func() {
 			if recovered := recover(); recovered != nil {
@@ -133,20 +198,22 @@ func (s *Server) middleware(next http.Handler) http.Handler {
 					writeError(tracked, r.WithContext(ctx), http.StatusInternalServerError, "internal_error", "The request could not be completed.", nil)
 				}
 			}
-			s.logger.Info("http request", "request_id", rid, "method", r.Method, "path", r.URL.Path, "duration_ms", time.Since(started).Milliseconds())
+			s.logger.Info("http request", "request_id", rid, "route", handled.Pattern, "status", tracked.status, "duration_ms", time.Since(started).Milliseconds())
 		}()
-		next.ServeHTTP(tracked, r.WithContext(requestCtx))
+		next.ServeHTTP(tracked, handled)
 	})
 }
 
 type trackedWriter struct {
 	http.ResponseWriter
 	written bool
+	status  int
 }
 
 func (w *trackedWriter) WriteHeader(code int) {
 	if !w.written {
 		w.written = true
+		w.status = code
 		w.ResponseWriter.WriteHeader(code)
 	}
 }

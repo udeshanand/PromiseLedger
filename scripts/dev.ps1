@@ -49,7 +49,11 @@ if ($Target -eq "backend") {
 }
 else {
   $workdir = Join-Path $root "frontend"
-  if ($Action -ne "install") { Import-EnvFile (Join-Path $workdir ".env.local") }
+  if ($Action -notin @("install", "build")) {
+    $localEnv = Join-Path $workdir ".env.local"
+    $envFile = if (Test-Path -LiteralPath $localEnv -PathType Leaf) { $localEnv } else { Join-Path $workdir ".env" }
+    Import-EnvFile $envFile
+  }
   Push-Location $workdir
   try {
     switch ($Action) {

@@ -1,0 +1,46 @@
+# Phase 4 implementation and verification
+
+The developer authorized the original private-input 4B on 2026-12-10 and accepted it for the isolated synthetic local hackathon MVP on 2026-12-12, with explicit limitations. Hosted database and Storage acceptance remain pending. [Phase 4B verification](phase-4b-verification.md) · [Implemented scope](../../docs/ai-governance.md#private-source-import) · [Developer acceptance](../phase-3/h2a-closure-verification.md#phase-4b-developer-acceptance)
+
+The [Phase 4A.1 live checkpoint](phase-4a1-live-verification.md) and [authenticated browser matrix](phase-4a1-browser-verification.md) record the verification that closed Phase 4A. The implementation report below records the original fixture checkpoint.
+
+**2026-12-07 · PHASE 4A FIXTURE VERIFIED — LIVE OLLAMA VERIFICATION PENDING**
+
+Phase 4 Entry and 4A are implemented. The development-only panel previews a canonical synthetic TXT excerpt, requires explicit dispatch, displays field-level citations, and copies selected values into the draft editor for ordinary review and save. PostgreSQL verifies membership before preview and dispatch and again before delivery. The adapter uses a trusted loopback endpoint, checks that Ollama cloud features are disabled before releasing text, and sends a bounded one-shot structured request. The model receives no domain tools or database access. A tested refusal, timeout, configuration denial, or invalid response leaves manual editing available. [Approved scope and decision](../../docs/architecture.md#adr-20--phase-4a-local-extraction-and-cloud-consent-cutoff-approved-2026-12-07) · [Baseline inventory](baseline.md) · [Implemented contract and limits](../../docs/ai-governance.md#local-ollama)
+
+## Commands and outcomes
+
+| Scope | Command | Actual result |
+|---|---|---|
+| Pre-change Go | From `backend`, `go test -json -count=1 ./...`, `go vet ./...`, `go build ./...` with the opt-in database URLs cleared | 78 named pass events and 30 skips in the no-database run. Vet and build passed. |
+| Pre-change PostgreSQL | `./scripts/postgres-test.ps1 -Action Test` | Both isolated migration cases and the Go suite passed. The local Docker engine had to be available before the harness could connect. |
+| Pre-change frontend | From `frontend`, `npm run test`, `npm run typecheck`, `npm run lint`, `npm run build` | 12 tests passed. Typecheck and lint passed. The build initially failed with EPERM creating a generated `.next` segment directory in the sandbox and passed on the approved retry. |
+| Final Go/PostgreSQL | `./scripts/postgres-test.ps1 -Action Test`; repeated with process-local `$env:GOFLAGS='-json'` to count named events | PostgreSQL **17.12** (Debian 17.12-1.pgdg12+1). **142 pass events, 0 failures and 5 skips** across all three harness invocations of `go test`, including two separately executed migration cases. The full suite accounts for 140 pass events and three skips. The other two skips are the complementary migration cases in the individually selected fresh/upgrade runs. The hosted read-only fixture remained disabled. |
+| Final backend static/build | From `backend`, `go vet ./...`, `go build ./...` | Passed. |
+| Final frontend | From `frontend`, `npm run test`, `npm run typecheck`, `npm run lint`, `npm run build` | **16 tests in eight files** passed. Typecheck, lint and the approved production build passed. |
+| Repository checks | `node scripts/check-secrets.mjs`, `git -c core.safecrlf=false diff --check` and working-tree fingerprint comparison | Secret and diff checks passed. HEAD and Git index matched the pre-change baseline. All pre-existing pending files were present and the only changed fingerprints were in the scoped file list below. |
+| Ollama inventory | `ollama --version`, `ollama list`; `curl.exe --noproxy '*' --max-time 3 --silent --show-error --fail http://127.0.0.1:11434/api/status` with only the cloud-disabled flag reported | Ollama **0.40.19**. Inventory empty. Cloud-disabled flag **false**. No model download, configuration change or live inference. The Windows CLI started its normal user service while obtaining the inventory. Candidate tag `qwen2.5:3b`. Installed runtime tag/digest and cold/warm inference latency **unavailable**. Ollama lists the candidate under the Qwen license. Suitability for the intended use still needs owner review. [Candidate model and license](https://ollama.com/library/qwen2.5:3b) |
+| Real browser and hosted flows | Not run | An authorized synthetic browser session for this run was unavailable. Component verification used Vitest/jsdom with synthetic sessions, including changing account and agreement while a response was pending. Hosted Phase 3 verification and hosted AI were outside this authorization. |
+
+During implementation, the default sandbox blocked loopback connections from the fixture client. The same HTTP tests passed through the approved isolated harness. A fixture initially omitted the JWKS configuration required even for synthetic HS256 tokens. It was corrected without changing authentication code. The initial UI tests also exposed an ambiguous text selector and an unstable mocked router identity. Both were corrected and rerun. No live account credentials, provider keys or prompt contents appear in evidence.
+
+## Observable security and domain results
+
+- The DB-backed handler test used two signed synthetic agreement members and an unrelated signed user. Denied, disabled, unconfirmed, cross-agreement, changed and replayed requests produced zero additional inference dispatches. Fixture expiry and blocked cloud-enabled or unknown Ollama status were tested separately. No source reached `/api/chat` when the loopback runtime reported cloud enabled or lacked status.
+- The successful integration run made **four** fixture inference dispatches. Two results were returned to authorized members, one upstream error was sanitized, and one result was withheld after a pending request lost membership. The synthetic upstream error and excerpt were absent from logs.
+- Before/after content digests matched for **14 tables**, including agreements, versions, terms, approvals, obligations, submission/evidence/payment history, closure votes, audit and idempotency. Risk remains derived from existing records. Manual save, proposed-version immutability, wrong-hash rejection and two distinct matching approvals subsequently passed through the ordinary endpoints with AI disabled.
+- Strict output checks covered valid and missing fields, decimal/quoted/negative/out-of-range minor amounts, exact Unicode scalar citations, fabricated or shortened quotes, wrong identity/digest, mismatched fields, unsupported claims and dates, conflicting source values, duplicate and unknown JSON keys, nesting/trailing data, instruction-like input, malformed/oversized responses, refusal, timeout, unavailable provider and redirect denial. The frontend checked that output rendered as text and a selection did not trigger a save.
+
+## Changed files and skill use
+
+| Area | Files and contribution |
+|---|---|
+| Backend | `backend/internal/ai/{extraction,preview,ollama,extraction_test}.go` and `backend/internal/platform/{ai,ai_postgres_test,server}.go`. Reuse `net/http`, existing request deadlines, the verified JWT, `member`, actor-scoped transactions and the existing error envelope. No database migration, dependency or configuration variable added. |
+| Frontend | `frontend/src/components/ai-extraction-panel.tsx`, its CSS module and component test, `frontend/src/app/agreements/[id]/page.tsx` and `frontend/src/lib/api.ts`. Reuse the authenticated API client, draft form and workspace styles. Account and agreement context key the workspace. Abort and ignore earlier in-flight results. |
+| Documents | `AGENTS.md`, `README.md`, `docs/{02-architecture,08-delivery,13-local-development,14-phase-4,15-phase-4a}.md`, `evidence/{README,decision-log,model-usage-log,risk-register,traceability-matrix}.md`, and `evidence/phase-4/{baseline,README}.md`. Append approval and evidence without revising past acceptance records. |
+
+Ponytail guided reuse of the existing monolith, the memory-only preview and standard-library transport. Cloudflare security-audit was used in focused source-review mode, tracing actor identification, membership, loopback and status gating, validated output and log sinks. The functional tests above used synthetic fixtures under the project's isolated test harness. Anthropic frontend-design guided the source-and-citation treatment within the existing palette. The UI UX Pro Max focused search informed form validation, labelled controls and status feedback, tested in jsdom. Responsive rules were reviewed in source. A live browser layout or assistive technology pass was not run. No subagents were used. Exact Codex model and reasoning-effort metadata were unavailable.
+
+## Remaining work recorded at the initial Phase 4A checkpoint
+
+Obtain developer approval to provision and evaluate the candidate local model, verify local-only Ollama runtime status, and record the installed digest, license decision, structured validity and warm/cold timing. Complete the local browser matrix with authorized synthetic participants when available. Phase 3 hosted migration, Storage verification and the two-party lifecycle remain separate. Phase 4B requires explicit authorization.

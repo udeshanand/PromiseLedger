@@ -1,0 +1,4 @@
+# The migration ledger and historical bundle evidence depend on exact SQL bytes.
+/backend/internal/database/migrations/*.sql -text
+/scripts/phase3-hosted-bundle.sql -text
+/scripts/phase4b-hosted-bundle.sql -text

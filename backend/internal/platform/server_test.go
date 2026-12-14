@@ -52,3 +52,26 @@ func TestUnauthenticatedProfileRejected(t *testing.T) {
 		t.Fatalf("status %d, want 401", response.Code)
 	}
 }
+
+func TestProductionRequestBudgetAndLogRedaction(t *testing.T) {
+	var logs strings.Builder
+	server := NewServer(config.Config{Environment: "production", Mode: "cloud", RequestTimeoutSec: 1, BodyLimitBytes: 4096}, nil,
+		slog.New(slog.NewTextHandler(&logs, nil)))
+	limited := false
+	for range 100 {
+		response := httptest.NewRecorder()
+		server.Handler().ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/api/synthetic-secret-path?code=synthetic-secret-query", nil))
+		if response.Code == 429 {
+			limited = response.Header().Get("Retry-After") == "1"
+			break
+		}
+	}
+	if !limited || strings.Contains(logs.String(), "synthetic-secret") {
+		t.Fatal("production burst limit or request log redaction failed")
+	}
+	response := httptest.NewRecorder()
+	server.Handler().ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/health/live", nil))
+	if response.Code != http.StatusOK {
+		t.Fatal("request budget limited liveness")
+	}
+}
