@@ -28,3 +28,14 @@ Phase 0 requirements remain the product requirements. Phase 1 implements reusabl
 | Mermaid | Validate/render each Mermaid block | Pinned Mermaid CLI validated and rendered all 22 blocks; details in `phase-1/mermaid-validation.md`. | VERIFIED LOCALLY; CI NOT RUN |
 
 Full Phase 1 command and verification results are in `evidence/phase-1/`.
+
+## Phase 4A evidence
+
+| Requirement | Phase 4A verification |
+|---|---|
+| R01, R03, R04 | Authenticated agreement scope, unrelated-user rejection, in-flight membership recheck, normal manual save, immutable proposal and exact two-party approval through local PostgreSQL. |
+| R02, R10 | Synthetic TXT preview, advisory field citations and manual fallback. PDF and private original import are outside 4A. Real model quality and latency are pending. |
+| R13, R16 | Default-off, local development only. Loopback Ollama and a test-only fixture. No hosted provider or credential route. |
+| R14, R15, R17 | Consent cutoff decision recorded for later cloud implementation. Persistent credentials, history and artifact sharing remain deferred. |
+
+[Phase 4A commands and outcomes](phase-4/README.md)

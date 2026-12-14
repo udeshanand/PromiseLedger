@@ -1,0 +1,90 @@
+[
+  {
+    "check": "started three isolated browser contexts",
+    "engine": "158.0.4370.61"
+  },
+  {
+    "check": "password sign-in of all three identities against local Supabase Auth"
+  },
+  {
+    "check": "created two agreements and redeemed both private invitations in B's context"
+  },
+  {
+    "check": "outsider denied with zero dispatch",
+    "width": 1440,
+    "statuses": [
+      404,
+      404,
+      404
+    ]
+  },
+  {
+    "check": "member real extraction, exact readable inert citations",
+    "member": "A",
+    "viewport": {
+      "width": 1440,
+      "height": 1000
+    },
+    "documentScrollWidth": 1440,
+    "milliseconds": 7136,
+    "providerMs": 6969,
+    "citations": 4
+  },
+  {
+    "check": "outsider denied with zero dispatch",
+    "width": 390,
+    "statuses": [
+      404,
+      404,
+      404
+    ]
+  },
+  {
+    "check": "member real extraction, exact readable inert citations",
+    "member": "B",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "documentScrollWidth": 390,
+    "milliseconds": 4527,
+    "providerMs": 4424,
+    "citations": 4
+  },
+  {
+    "check": "member real extraction, exact readable inert citations",
+    "member": "A",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "documentScrollWidth": 390,
+    "milliseconds": 4709,
+    "providerMs": 4617,
+    "citations": 4
+  },
+  {
+    "check": "member real extraction, exact readable inert citations",
+    "member": "B",
+    "viewport": {
+      "width": 1440,
+      "height": 1000
+    },
+    "documentScrollWidth": 1440,
+    "milliseconds": 4411,
+    "providerMs": 4316,
+    "citations": 4
+  },
+  {
+    "check": "selective copy left unselected fields blank at both widths and all 15 tables unchanged"
+  },
+  {
+    "check": "agreement switching, signed-out guard and A-to-B account switching cleared transient state"
+  },
+  {
+    "check": "production build hides AI panel with an authenticated draft at both sizes"
+  },
+  {
+    "check": "AI-disabled manual save, proposal and exact bilateral activation with zero dispatch"
+  }
+]

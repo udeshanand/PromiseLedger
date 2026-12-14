@@ -1,5 +1,7 @@
 # Data model and ERD
-**Baseline:** Foundation v1.2. `backend/internal/database/migrations/0001_foundation.sql` is the executable Phase 1 foundation migration; the remaining product workflows and their transaction services are still proposed contracts.
+
+Migration `0004_phase4c_byok.sql` extends the private run and personal preference provider checks. `agreement_ai_consents` binds each party's provider grant to the current notice and a revision. `user_ai_dispatch_limits` stores one one-minute dispatch window per personal profile. Both tables use forced RLS and revoke direct browser-role access. Existing documents, run history and artifacts keep their owner and agreement bindings. Keys stay out of the schema. [Phase 4C data boundary and rehearsal](16-phase-4c-byok.md)
+**Baseline:** Foundation v1.2. Hosted Supabase reported PostgreSQL 17.12 by an independently executed read-only version query; the pinned local compatibility image is official `postgres:17.12-bookworm`. Migration `0001_foundation.sql` establishes the 16-table Phase 1 schema. Phase 3 adds `0002_phase3_closure_votes.sql` for bilateral closure votes and a nullable obligation link on evidence. Fresh-install, representative Phase 2 upgrade and mandatory Phase 3 workflow scenarios pass on isolated local PostgreSQL 17.12. This does not prove Supabase Auth/Storage or managed-role compatibility; hosted preflight and lifecycle gates remain open. Phase 3 transaction behavior is documented in `docs/03-workflows.md` and `docs/05-api.md`; local results are in `evidence/phase-3/docker-postgres-verification.md`.
 ```mermaid
 erDiagram
  AGREEMENTS ||--o{ MEMBERSHIPS : has
@@ -17,6 +19,7 @@ erDiagram
  AGREEMENTS ||--o{ AUDIT_EVENTS : records
  AGREEMENTS ||--o{ DOCUMENTS : imports
  AGREEMENTS ||--o{ DISPUTES : records
+ AGREEMENTS ||--o{ CLOSURE_VOTES : receives
 ```
 ## Logical schema (UUID PKs unless noted)
 | Table | Key fields and constraints |
@@ -30,12 +33,13 @@ erDiagram
 | approvals | version_id, user_id, content_hash, approved_at; unique version+user |
 | obligations | agreement_id, term_id, stable_term_key, state, accepted_at; unique agreement+stable_term_key for active obligations |
 | submissions | obligation_id, author_id, revision_no, note, submitted_at, decision, reviewed_by, reviewed_at, reason |
-| evidence | agreement_id, submission_id, private_object_key, original_filename, sha256, size_bytes, media_type, uploaded_by, uploaded_at |
+| evidence | agreement_id, obligation_id nullable until staged evidence is submitted, submission_id nullable, private_object_key, original_filename, sha256, size_bytes, media_type, uploaded_by, uploaded_at |
 | payments | agreement_id, obligation_id, reported_by, amount_minor 1..2^53-1, currency INR, reference, state, confirmed_by/at, disputed_by/at, replacement_of_payment_id, correction_request_hash |
 | correction_approvals | payment_id (replacement), agreement_id, user_id, request_hash, approved_at; unique replacement+user; both approvals bind the same canonical request hash |
 | documents | agreement_id, object_key, original_filename, media_type, size_bytes, sha256, parser_status, uploaded_by, uploaded_at |
 | disputes | agreement_id, related_record_id, opened_by, reason, status, resolution |
 | audit_events | agreement_id, sequence_no, actor_id, action, entity_type, entity_id, request_id, payload_schema_version, metadata_json, occurred_at, prev_hash, event_hash; unique agreement+sequence_no |
+| closure_votes | agreement_id, active version_id, user_id, voted_at; one immutable vote per agreement member |
 | idempotency_keys | actor_id, operation, key, request_fingerprint, sanitized_response_metadata, expires_at; unique actor+operation+key; 24h TTL |
 ## Invariants
 Every child record belongs to the same agreement through composite foreign keys. No global client/provider role. Version JSON uses deterministic canonical serialization; approvals bind the version content hash. Draft terms may change; a trigger rejects term edits after proposal. The version trigger freezes proposed content and permits only documented lifecycle transitions. One active version and one open amendment are protected by partial unique indexes; the active pointer has a deferred composite FK and consistency triggers. Optimistic revision checks and aggregate locking remain service transaction requirements. Stable term keys preserve obligation history; superseded rows are retained.
@@ -78,6 +82,10 @@ Idempotency uniqueness is `(actor_id,operation,key)` with request fingerprint an
 Agreement content uses schema version `1` and RFC 8785 JSON Canonicalization Scheme (JCS) over a versioned payload: agreement ID, currency, party role identifiers, ordered terms, stable keys, descriptions, acceptance criteria, UTC RFC 3339 timestamps, integer minor-unit amounts, and approved timing offsets. Exclude approvals, approval/database timestamps, actor display names and mutable UI fields; title is excluded unless treated as an approved term. Preserve meaningful array order; otherwise sort by stable key. Normalize strings to Unicode NFC before JCS. SHA-256 is over UTF-8 canonical bytes, lowercase hex. Store canonical schema version with hash. Verify by re-canonicalizing immutable payload and comparing digest before approval/activation/export; reject unsupported schema versions. Future versions require explicit compatibility readers and golden fixtures; never silently rehash old versions. Golden fixtures and expected digests are required tests before implementation.
 
 Audit event schema version `1` canonical payload contains actor, agreement, action, target entity/type, UTC timestamp, request ID and sanitized metadata. Event hash is SHA-256 over versioned canonical event bytes plus prior hash. Trusted checkpoints are signed/exported outside the mutable database and periodically verified. A privileged database operator may rewrite events between checkpoints: this is tamper-evident relative to trusted checkpoints, not tamper-proof or legally certified.
+
+## Phase 4B private input
+
+Migration `0003_phase4b_private_ai.sql` applies owner and membership policies to `documents` and adds local AI preference, requester-only run, validated artifact and shared-projection tables. An immutable shared projection restricts deletion of its provenance. Document, run and artifact relationships bind the same agreement and owner. See the [implemented data and API contract](16-phase-4b.md#api-and-persistence).
 
 ## Privacy retention and deletion
 Hackathon data is synthetic and the hosted demo displays a notice. Authorized owners may delete unapproved drafts and unreferenced uploads; referenced evidence and approved versions cannot be unilaterally deleted. Completed agreements may be archived. Account deletion disables authentication and removes profile/auth credentials where supported; shared agreement, approval, payment, evidence and audit records remain with a pseudonymous actor reference to preserve the other party's records and integrity. Retention duration and this conflict require privacy review before real-customer onboarding. No production or regulatory compliance claim.

@@ -1,0 +1,39 @@
+[
+  {
+    "label": "desktop",
+    "width": 1440,
+    "height": 1000,
+    "input": "text/plain",
+    "identities": 3,
+    "privateDenials": 7,
+    "originalDownload": true,
+    "localExtraction": true,
+    "citations": 4,
+    "elapsedMS": 2309,
+    "selectiveCopy": true,
+    "exactShareProjection": true,
+    "noHorizontalOverflow": true
+  },
+  {
+    "label": "narrow",
+    "width": 390,
+    "height": 844,
+    "input": "application/pdf",
+    "identities": 3,
+    "privateDenials": 7,
+    "originalDownload": true,
+    "localExtraction": true,
+    "citations": 1,
+    "elapsedMS": 2671,
+    "selectiveCopy": true,
+    "exactShareProjection": true,
+    "noHorizontalOverflow": true
+  },
+  {
+    "agreementAndAccountStateCleared": true,
+    "privateDraftFromBrief": true,
+    "unsupportedFieldsUnset": true,
+    "manualSaveWithAIDisabled": true,
+    "sameHashBilateralApproval": true
+  }
+]
