@@ -2,6 +2,7 @@ package platform
 
 import (
 	"context"
+	"encoding/hex"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -51,6 +52,81 @@ func TestPhase2InputValidationAndCanonicalHash(t *testing.T) {
 	}
 	if hash3 == hash1 {
 		t.Fatal("changed term retained approval hash")
+	}
+}
+
+func TestDeadlineInputAndCanonicalHashCompatibility(t *testing.T) {
+	const legacyHash = "5d960a8ec4cbc45917a26a544cbca1adef686d242b2d0fa70f7bd606a2a24856"
+	const legacyBody = `{"agreement_id":"agreement","client_id":"client","currency":"INR","provider_id":"provider","schema_version":1,"terms":[{"acceptance_criteria":["Works"],"amount_minor":800000,"description":"Synthetic deadline","due_at":"2026-12-31T12:00:00.123456Z","payment_due_days":3,"review_days":2,"stable_term_key":"delivery"}]}`
+	deadline := time.Date(2026, 12, 31, 12, 0, 0, 123456000, time.UTC)
+	for _, test := range []struct {
+		name, field, wantError string
+		missing                bool
+	}{
+		{name: "UTC", field: `,"due_at":"2026-12-31T12:00:00.123456Z"`},
+		{name: "positive zero offset", field: `,"due_at":"2026-12-31T12:00:00.123456000+00:00"`},
+		{name: "negative zero offset", field: `,"due_at":"2026-12-31T12:00:00.123456-00:00"`},
+		{name: "nonzero offset", field: `,"due_at":"2026-12-31T17:30:00.123456+05:30"`, wantError: "Due dates must use UTC."},
+		{name: "negative nonzero offset", field: `,"due_at":"2026-12-31T07:00:00.123456-05:00"`, wantError: "Due dates must use UTC."},
+		{name: "null", field: `,"due_at":null`, missing: true},
+		{name: "omitted", missing: true},
+		{name: "zone-less", field: `,"due_at":"2026-12-31T12:00:00"`, wantError: "Invalid JSON request."},
+		{name: "malformed", field: `,"due_at":"2026-02-30T12:00:00Z"`, wantError: "Invalid JSON request."},
+		{name: "empty string", field: `,"due_at":""`, wantError: "Invalid JSON request."},
+		{name: "number", field: `,"due_at":1800000000`, wantError: "Invalid JSON request."},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			payload := `{"terms":[{"stable_term_key":"delivery","description":"Synthetic deadline","acceptance_criteria":["Works"],"review_days":2,"payment_due_days":3,"amount_minor":800000` + test.field + `}]}`
+			var in versionInput
+			err := decode(httptest.NewRequest(http.MethodPut, "/", strings.NewReader(payload)), &in)
+			if err == nil {
+				err = validateTerms(in.Terms)
+			}
+			if test.wantError != "" {
+				var failure apiFailure
+				if !errors.As(err, &failure) || failure.status != http.StatusUnprocessableEntity || failure.message != test.wantError {
+					t.Fatalf("got %v; want 422 %s", err, test.wantError)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			due := in.Terms[0].DueAt
+			if test.missing {
+				if due != nil {
+					t.Fatalf("optional deadline became %s", due)
+				}
+				return
+			}
+			if due == nil || !due.Equal(deadline) || due.Location() != time.UTC {
+				t.Fatalf("deadline was not normalized to its UTC instant: %v", due)
+			}
+			body, hash, err := canonicalContent("agreement", "client", "provider", in.Terms)
+			if err != nil || string(body) != legacyBody || hex.EncodeToString(hash[:]) != legacyHash {
+				t.Fatalf("canonical schema 1 compatibility changed: body=%s hash=%x err=%v", body, hash, err)
+			}
+		})
+	}
+
+	// Explicitly cover a zero-offset location with a distinct Go location object.
+	zeroOffset := deadline.In(time.FixedZone("fixture zero offset", 0))
+	terms := []termInput{{StableTermKey: "delivery", Description: "Synthetic deadline", AcceptanceCriteria: []string{"Works"}, DueAt: &zeroOffset, ReviewDays: 2, PaymentDueDays: 3, AmountMinor: 800000}}
+	if zeroOffset.Location() == time.UTC {
+		t.Fatal("fixture does not exercise a distinct location")
+	}
+	if err := validateTerms(terms); err != nil || terms[0].DueAt.Location() != time.UTC || !terms[0].DueAt.Equal(deadline) {
+		t.Fatalf("distinct zero-offset location rejected or changed: %v", err)
+	}
+	body, hash, err := canonicalContent("agreement", "client", "provider", terms)
+	if err != nil || string(body) != legacyBody || hex.EncodeToString(hash[:]) != legacyHash {
+		t.Fatalf("distinct zero-offset location changed canonical bytes/hash: %s %x %v", body, hash, err)
+	}
+	changed := deadline.Add(time.Microsecond)
+	terms[0].DueAt = &changed
+	_, changedHash, err := canonicalContent("agreement", "client", "provider", terms)
+	if err != nil || changedHash == hash {
+		t.Fatalf("a different deadline must change the canonical hash: %v", err)
 	}
 }
 

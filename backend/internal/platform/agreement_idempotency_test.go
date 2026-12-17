@@ -3,6 +3,7 @@ package platform
 import (
 	"bytes"
 	"context"
+	"encoding/hex"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -16,6 +17,7 @@ import (
 
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/promiseledger/promiseledger/backend/internal/canonical"
 	"github.com/promiseledger/promiseledger/backend/internal/config"
 	"github.com/promiseledger/promiseledger/backend/internal/database"
 )
@@ -252,8 +254,13 @@ func TestAgreementIdempotencyThroughHTTPOnIsolatedPostgres(t *testing.T) {
 	if err := pool.QueryRow(ctx, `SELECT v.id::text,a.revision FROM public.versions v JOIN public.agreements a ON a.id=v.agreement_id WHERE a.id=$1 AND v.version_no=1`, id).Scan(&versionID, &revision); err != nil {
 		t.Fatal(err)
 	}
-	term := map[string]any{"stable_term_key": "delivery", "description": "Synthetic delivery", "acceptance_criteria": []string{"Works"}, "review_days": 2, "payment_due_days": 3, "amount_minor": 50000}
-	putBody, _ := json.Marshal(map[string]any{"expected_revision": revision, "terms": []any{term}})
+	firstDue := time.Date(2026, 12, 31, 12, 0, 0, 0, time.UTC)
+	secondDue := time.Date(2027, 1, 15, 12, 0, 0, 123456000, time.UTC)
+	terms := []termInput{
+		{StableTermKey: "DELIVERABLE-1", Description: "Synthetic design", AcceptanceCriteria: []string{"Works"}, DueAt: &firstDue, ReviewDays: 2, PaymentDueDays: 3, AmountMinor: 800000},
+		{StableTermKey: "DELIVERABLE-2", Description: "Synthetic delivery", AcceptanceCriteria: []string{"Works"}, DueAt: &secondDue, ReviewDays: 2, PaymentDueDays: 3, AmountMinor: 1200000},
+	}
+	putBody, _ := json.Marshal(map[string]any{"expected_revision": revision, "terms": terms})
 	putReq, err := http.NewRequest(http.MethodPut, server.URL+"/api/v1/agreements/"+id+"/versions/"+versionID, bytes.NewReader(putBody))
 	if err != nil {
 		t.Fatal(err)
@@ -271,9 +278,95 @@ func TestAgreementIdempotencyThroughHTTPOnIsolatedPostgres(t *testing.T) {
 	putResp.Body.Close()
 	revision++
 	versionPath := "/api/v1/agreements/" + id + "/versions/" + versionID
+	normalizedReads := true
+	for _, zone := range []string{"UTC", "Asia/Kolkata"} {
+		tx, err := pool.Begin(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer tx.Rollback(ctx)
+		if _, err := tx.Exec(ctx, `SELECT set_config('TimeZone',$1,true)`, zone); err != nil {
+			t.Fatal(err)
+		}
+		for _, term := range terms {
+			var stored time.Time
+			if err := tx.QueryRow(ctx, `SELECT due_at FROM public.terms WHERE version_id=$1 AND stable_term_key=$2`, versionID, term.StableTermKey).Scan(&stored); err != nil {
+				t.Fatal(err)
+			}
+			if !stored.Equal(*term.DueAt) {
+				t.Fatalf("%s round trip in %s: got %s, want %s", term.StableTermKey, zone, stored, term.DueAt)
+			}
+			_, offset := stored.Zone()
+			t.Logf("session zone=%s term=%s decoded location=%s offset=%d locationIsUTC=%t instant=%s", zone, term.StableTermKey, stored.Location(), offset, stored.Location() == time.UTC, stored.UTC().Format(time.RFC3339Nano))
+		}
+		readBack, err := readTerms(ctx, tx, versionID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		normalizedReads = normalizedReads && reflect.DeepEqual(readBack, terms)
+		var truncated time.Time
+		if err := tx.QueryRow(ctx, `SELECT $1::timestamptz`, secondDue.Add(789*time.Nanosecond)).Scan(&truncated); err != nil || !truncated.Equal(secondDue) {
+			t.Fatalf("existing pgx microsecond truncation changed in %s: %s %v", zone, truncated, err)
+		}
+		if err := tx.Rollback(ctx); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// An invalid persisted criterion is representable in the database, but must not be proposed.
+	if _, err := pool.Exec(ctx, `UPDATE public.terms SET acceptance_criteria='[" "]'::jsonb WHERE version_id=$1 AND stable_term_key='DELIVERABLE-1'`, versionID); err != nil {
+		t.Fatal(err)
+	}
+	status, rejected := postJSON(actorA, versionPath+"/propose", "propose-key-0001", map[string]any{"expected_revision": revision})
+	if status != 422 || rejected["message"] != "Invalid acceptance criterion." {
+		t.Fatalf("invalid persisted proposal status=%d response=%v", status, rejected)
+	}
+	var unchanged bool
+	if err := pool.QueryRow(ctx, `SELECT a.state='NEGOTIATING' AND a.revision=$2 AND a.active_version_id IS NULL AND v.state='DRAFT' AND v.content_hash IS NULL AND v.canonical_json='{}'::jsonb AND v.proposed_at IS NULL AND NOT EXISTS(SELECT FROM public.approvals WHERE version_id=v.id) AND NOT EXISTS(SELECT FROM public.obligations WHERE agreement_id=a.id) AND NOT EXISTS(SELECT FROM public.audit_events WHERE agreement_id=a.id AND action='version.proposed') AND NOT EXISTS(SELECT FROM public.idempotency_keys WHERE actor_id=$3 AND operation=$4 AND key='propose-key-0001') FROM public.agreements a JOIN public.versions v ON v.agreement_id=a.id WHERE a.id=$1 AND v.id=$5`, id, revision, actorA, "version.propose:"+id+":"+versionID, versionID).Scan(&unchanged); err != nil || !unchanged {
+		t.Fatalf("invalid proposal left unexpected state or writes: unchanged=%t err=%v", unchanged, err)
+	}
+	if _, err := pool.Exec(ctx, `UPDATE public.terms SET acceptance_criteria='["Works"]'::jsonb WHERE version_id=$1 AND stable_term_key='DELIVERABLE-1'`, versionID); err != nil {
+		t.Fatal(err)
+	}
+	t.Log("invalid persisted proposal=422; version, agreement, approvals, obligations, audit and idempotency unchanged")
 	status, proposed := postJSON(actorA, versionPath+"/propose", "propose-key-0001", map[string]any{"expected_revision": revision})
 	if status != 200 {
 		t.Fatalf("proposal status %d: %v", status, proposed)
+	}
+	if !normalizedReads {
+		t.Fatal("persisted deadline reads differed from UTC terms under UTC or Asia/Kolkata sessions")
+	}
+	expectedBody, expectedHash, err := canonicalContent(id, actorA, actorB, terms)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if proposed["content_hash"] != hex.EncodeToString(expectedHash[:]) {
+		t.Fatal("proposal hash differs from original UTC deadline content")
+	}
+	var storedJSON, storedHash []byte
+	if err := pool.QueryRow(ctx, `SELECT canonical_json,content_hash FROM public.versions WHERE id=$1`, versionID).Scan(&storedJSON, &storedHash); err != nil {
+		t.Fatal(err)
+	}
+	storedDigest, storedBody, err := canonical.Hash(storedJSON)
+	if err != nil || storedDigest != expectedHash || !bytes.Equal(storedBody, expectedBody) || !bytes.Equal(storedHash, expectedHash[:]) {
+		t.Fatalf("persisted canonical version/hash differs from original UTC content: %v", err)
+	}
+	// Both members must retrieve the same proposed version with UTC wire values.
+	for _, actor := range []string{actorA, actorB} {
+		req, err := http.NewRequest(http.MethodGet, server.URL+"/api/v1/agreements/"+id+"/versions", nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		req.Header.Set("Authorization", "Bearer "+sign(actor))
+		resp, err := server.Client().Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var versions []versionView
+		decodeErr := json.NewDecoder(resp.Body).Decode(&versions)
+		resp.Body.Close()
+		if resp.StatusCode != 200 || decodeErr != nil || len(versions) != 1 || versions[0].ID != versionID || versions[0].State != "PROPOSED" || versions[0].ContentHash == nil || *versions[0].ContentHash != hex.EncodeToString(expectedHash[:]) || !reflect.DeepEqual(versions[0].Terms, terms) || len(versions[0].Approvals) != 0 {
+			t.Fatalf("proposed version read status=%d decode=%v versions=%+v", resp.StatusCode, decodeErr, versions)
+		}
 	}
 	revision++
 	approval := map[string]any{"agreement_id": id, "version_id": versionID, "canonical_schema_version": 1, "content_hash": proposed["content_hash"], "expected_revision": revision}
@@ -289,6 +382,9 @@ func TestAgreementIdempotencyThroughHTTPOnIsolatedPostgres(t *testing.T) {
 	if status != 200 || firstApproval["active"] != false {
 		t.Fatalf("first approval status %d: %v", status, firstApproval)
 	}
+	if err := pool.QueryRow(ctx, `SELECT a.state='NEGOTIATING' AND a.active_version_id IS NULL AND v.state='PROPOSED' AND (SELECT count(*) FROM public.approvals WHERE version_id=v.id)=1 AND NOT EXISTS(SELECT FROM public.obligations WHERE agreement_id=a.id) FROM public.agreements a JOIN public.versions v ON v.agreement_id=a.id WHERE a.id=$1 AND v.id=$2`, id, versionID).Scan(&unchanged); err != nil || !unchanged {
+		t.Fatalf("unilateral approval state invalid: %v", err)
+	}
 	revision++
 	approval["expected_revision"] = revision
 	status, secondApproval := postJSON(actorA, versionPath+"/approve", "approve-key-0001", approval)
@@ -299,13 +395,52 @@ func TestAgreementIdempotencyThroughHTTPOnIsolatedPostgres(t *testing.T) {
 	if status != 200 || !reflect.DeepEqual(firstApproval, replayApproval) {
 		t.Fatalf("approval replay status %d: %v", status, replayApproval)
 	}
+	status, replayApproval = postJSON(actorA, versionPath+"/approve", "approve-key-0001", approval)
+	if status != 200 || !reflect.DeepEqual(secondApproval, replayApproval) {
+		t.Fatalf("final approval replay status %d: %v", status, replayApproval)
+	}
 	var activeState string
-	var obligationCount int
-	if err := pool.QueryRow(ctx, `SELECT a.state,(SELECT count(*) FROM public.obligations WHERE agreement_id=a.id) FROM public.agreements a WHERE a.id=$1`, id).Scan(&activeState, &obligationCount); err != nil {
+	var activeVersion string
+	var obligationCount, approvalCount int
+	if err := pool.QueryRow(ctx, `SELECT a.state,a.active_version_id::text,(SELECT count(*) FROM public.obligations WHERE agreement_id=a.id),(SELECT count(*) FROM public.approvals WHERE version_id=$2 AND content_hash=$3) FROM public.agreements a WHERE a.id=$1`, id, versionID, expectedHash[:]).Scan(&activeState, &activeVersion, &obligationCount, &approvalCount); err != nil {
 		t.Fatal(err)
 	}
-	if activeState != "ACTIVE" || obligationCount != 1 {
-		t.Fatalf("activation state=%s obligations=%d", activeState, obligationCount)
+	if activeState != "ACTIVE" || activeVersion != versionID || obligationCount != 2 || approvalCount != 2 {
+		t.Fatalf("activation state=%s obligations=%d approvals=%d", activeState, obligationCount, approvalCount)
+	}
+	for _, term := range terms {
+		var due time.Time
+		var amount int64
+		var state string
+		if err := pool.QueryRow(ctx, `SELECT t.due_at,t.amount_minor,o.state FROM public.obligations o JOIN public.terms t ON t.id=o.term_id AND t.agreement_id=o.agreement_id WHERE o.agreement_id=$1 AND o.stable_term_key=$2 AND t.version_id=$3`, id, term.StableTermKey, versionID).Scan(&due, &amount, &state); err != nil {
+			t.Fatal(err)
+		}
+		if !due.Equal(*term.DueAt) || amount != term.AmountMinor || state != "PENDING" {
+			t.Fatalf("materialized obligation %s: due=%s amount=%d state=%s", term.StableTermKey, due, amount, state)
+		}
+	}
+	for _, actor := range []string{actorA, actorB} {
+		req, err := http.NewRequest(http.MethodGet, server.URL+"/api/v1/agreements/"+id+"/obligations", nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		req.Header.Set("Authorization", "Bearer "+sign(actor))
+		resp, err := server.Client().Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var obligations []obligationView
+		decodeErr := json.NewDecoder(resp.Body).Decode(&obligations)
+		resp.Body.Close()
+		if resp.StatusCode != 200 || decodeErr != nil || len(obligations) != len(terms) {
+			t.Fatalf("obligation list status=%d count=%d decode=%v", resp.StatusCode, len(obligations), decodeErr)
+		}
+		for i, obligation := range obligations {
+			term := terms[i]
+			if obligation.TermKey != term.StableTermKey || obligation.VersionID != versionID || obligation.State != "PENDING" || obligation.AmountMinor != term.AmountMinor || obligation.DueAt == nil || obligation.DueAt.Location() != time.UTC || !obligation.DueAt.Equal(*term.DueAt) {
+				t.Fatalf("obligation view does not match the approved UTC term: %+v", obligation)
+			}
+		}
 	}
 	putReq, err = http.NewRequest(http.MethodPut, server.URL+versionPath, bytes.NewReader(putBody))
 	if err != nil {
@@ -322,5 +457,9 @@ func TestAgreementIdempotencyThroughHTTPOnIsolatedPostgres(t *testing.T) {
 		t.Fatalf("approved term edit status %d", putResp.StatusCode)
 	}
 	putResp.Body.Close()
-	t.Log("HTTP agreement initial=201 replay=201 conflict=409 restart=201 actor_scope=201 concurrent=201/201; invite replay=201 conflict=409 unrelated=404; redemption=200 replay=200 duplicate=409; actor spoof=422 unrelated approval=404 first approval=200 active=false second=200 active=true approval replay=200 approved edit=409")
+	var finalJSON, finalHash []byte
+	if err := pool.QueryRow(ctx, `SELECT canonical_json,content_hash FROM public.versions WHERE id=$1`, versionID).Scan(&finalJSON, &finalHash); err != nil || !bytes.Equal(finalJSON, storedJSON) || !bytes.Equal(finalHash, storedHash) {
+		t.Fatalf("approved canonical content or hash changed after replay/rejected edit: %v", err)
+	}
+	t.Log("HTTP agreement initial=201 replay=201 conflict=409 restart=201 actor_scope=201 concurrent=201/201; invite replay=201 conflict=409 unrelated=404; redemption=200 replay=200 duplicate=409; draft with both deadlines=200 proposal=200 exact UTC hash verified; actor spoof=422 unrelated approval=404 first approval=200 active=false second=200 active=true two pending obligations and exact instants/amounts; both approval replays=200 approved edit=409")
 }

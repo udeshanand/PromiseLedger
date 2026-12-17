@@ -13,6 +13,7 @@ Use the [active documentation](../README.md#documentation) for current contracts
 | Phase 4A and 4B | [Readiness audit and original plans](phase-4/planning/readiness-audit.md), [local live Ollama](phase-4/phase-4a1-live-verification.md), [Phase 4 evidence index](phase-4/README.md), [private-workspace security and verification](phase-4/phase-4b-security-remediation.md). Hosted synthetic Auth/Database/Storage and local Ollama were used in the [cutover](hosted-integration/hosted-supabase-migration-and-e2e.md). |
 | Phase 4C | [Implementation and fixtures](phase-4c/implementation-and-verification.md) and [hosted acceptance](phase-4c/hosted-acceptance.md). Hosted ledger reached `0004`. Both cloud providers used deterministic response fixtures and live keys were not exercised. |
 | Phase 5 and 5.1 | [Deployment readiness](phase-5/deployment-readiness.md), [approved baseline capture](phase-5/release-baseline-capture.md) and [cleanup verification](phase-5/repository-cleanup.md). `0005` and the restricted runtime were rehearsed locally. The public activation gates remain open. |
+| Phase 6B.3 | [Hosted acceptance plan](phase-6/two-party-workflow-acceptance-plan.md), [failed checkpoint A](phase-6/two-party-workflow-checkpoint-a.md), [local UTC remediation](phase-6/utc-deadline-remediation.md) and [release preparation](phase-6/utc-deadline-release-preparation.md). Hosted verification remains gated. |
 
 ## Decisions, verification and recovery
 
