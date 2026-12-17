@@ -33,6 +33,8 @@ Invitation links use `/invites#token=…`. The backend derives the token with a 
 {"parent_id":null,"expected_revision":0,"terms":[{"stable_term_key":"frontend","description":"Deliver catalogue UI","acceptance_criteria":["Product list renders"],"due_at":"2026-12-15T12:00:00Z","review_days":2,"payment_due_days":3,"amount_minor":1500000}]}
 ```
 
+`due_at` is optional. An omitted or `null` deadline represents no deadline. Supply an RFC 3339 timestamp with an explicit UTC offset (`Z` or numeric zero offset); the service normalizes accepted values to UTC. Nonzero offsets, missing timezones and malformed timestamps return HTTP 422. PostgreSQL stores deadline instants as `timestamptz` at microsecond precision. Initial proposal hashes use the persisted deadline, with fractional precision finer than a microsecond truncated by the existing pgx encoding path. Canonical JSON represents deadlines in UTC with `Z` and only the significant fractional digits. [Canonical content](database-design.md#canonical-content-and-audit-hashing)
+
 ## Execution, evidence and reports
 
 | Method and path | Contract |
