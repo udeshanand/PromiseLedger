@@ -582,12 +582,22 @@ func (s *Server) redeemInvite(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, response)
 }
 
+func utcDeadline(due *time.Time) *time.Time {
+	if due == nil {
+		return nil
+	}
+	utc := due.UTC()
+	return &utc
+}
+
+// Validate submitted terms and normalize accepted UTC representations before hashing or persistence.
 func validateTerms(terms []termInput) error {
 	if len(terms) < 1 || len(terms) > 50 {
 		return invalid("Enter between 1 and 50 terms.")
 	}
 	seen := map[string]bool{}
-	for _, t := range terms {
+	for i := range terms {
+		t := &terms[i]
 		if len(t.StableTermKey) < 1 || len(t.StableTermKey) > 120 || strings.TrimSpace(t.StableTermKey) != t.StableTermKey || seen[t.StableTermKey] || len(strings.TrimSpace(t.Description)) < 1 || len(t.Description) > 4000 || t.AmountMinor < 0 || t.AmountMinor > 9007199254740991 || t.ReviewDays < 0 || t.ReviewDays > 365 || t.PaymentDueDays < 0 || t.PaymentDueDays > 365 || len(t.AcceptanceCriteria) > 20 {
 			return invalid("Invalid or duplicate agreement term.")
 		}
@@ -597,8 +607,11 @@ func validateTerms(terms []termInput) error {
 				return invalid("Invalid acceptance criterion.")
 			}
 		}
-		if t.DueAt != nil && t.DueAt.Location() != time.UTC {
-			return invalid("Due dates must use UTC.")
+		if t.DueAt != nil {
+			if _, offset := t.DueAt.Zone(); offset != 0 {
+				return invalid("Due dates must use UTC.")
+			}
+			t.DueAt = utcDeadline(t.DueAt)
 		}
 	}
 	return nil
@@ -617,6 +630,8 @@ func readTerms(ctx context.Context, tx pgx.Tx, id string) ([]termInput, error) {
 		if err != nil {
 			return nil, err
 		}
+		// PostgreSQL timestamptz stores an instant. pgx may decode it in time.Local.
+		t.DueAt = utcDeadline(t.DueAt)
 		if err = json.Unmarshal(criteria, &t.AcceptanceCriteria); err != nil {
 			return nil, err
 		}

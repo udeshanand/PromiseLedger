@@ -131,6 +131,7 @@ func (s *Server) listObligations(w http.ResponseWriter, r *http.Request) {
 			if e = rows.Scan(&x.ID, &x.AgreementID, &x.VersionID, &x.TermKey, &x.Description, &c, &x.DueAt, &x.AmountMinor, &x.State, &x.ResponsibleParty, &x.ConfirmedMinor); e != nil {
 				return e
 			}
+			x.DueAt = utcDeadline(x.DueAt)
 			_ = json.Unmarshal(c, &x.Criteria)
 			x.Risk = obligationRisk(x.State, x.DueAt, now)
 			result = append(result, x)
@@ -1284,6 +1285,7 @@ func (s *Server) report(w http.ResponseWriter, r *http.Request) {
 				rows.Close()
 				return err
 			}
+			o.DueAt = utcDeadline(o.DueAt)
 			obligations = append(obligations, o)
 		}
 		rows.Close()
