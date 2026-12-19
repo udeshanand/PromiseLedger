@@ -81,3 +81,50 @@ Publication uses the dedicated non-production branch and a draft PR against `mai
 5. If rollback is required, pause writes. Restore the prior compatible Render source SHA `acb297e5ad158173dd5035941aac3d8f18895b7a` using the existing retained deploy or approved manual deployment of that commit. Keep the same `0005` schema and runtime configuration. Recheck source identity and both health endpoints. Any immutable proposal, approval, obligation or activation already written by a corrected release must retain its exact content, hashes and audit history. Record fixture state before resuming. The old release retains the dated-draft defect, so a rollback can restore service while the agreement workflow remains gated. No destructive reset, historical rewrite or hosted SQL is part of this rollback procedure.
 
 The release preparation uses Git, PowerShell, Go and authenticated GitHub repository operations. Model family GPT-6, exact variant and reasoning effort unavailable. The hosting administration sessions, hosted agreement and production configuration were outside this window. The operator must separately approve merge and production deployment, then decide whether to accept the hosted checkpoint A retest before authorizing B.
+
+## Operator-local publication and check results
+
+**UTC RELEASE BLOCKED — SPECIFIC RELEASE ISSUE (failed Vercel provider status)**
+
+On 17 December 2026, the two reviewed commits were published as `codex/utc-deadline-remediation`, and [draft pull request #4](https://github.com/udeshanand/PromiseLedger/pull/4) was created against `main`. The first PR creation wrapper treated an empty listing as an unexpected response. A separate read confirmed zero open matching requests, and the corrected request created exactly one draft PR. The verified source and base revisions are:
+
+| Revision | SHA |
+|---|---|
+| Approved main and recorded rollback source | `acb297e5ad158173dd5035941aac3d8f18895b7a` |
+| Source and regression commit | `6d576c7eba2c491b55e1e2aff173266bc886e5e4` |
+| Documentation commit and complete published release candidate head | `e3124f7bc417c7394841757f4796402df2e04479` |
+
+GitHub reported the PR open, draft and mergeable, with `mergeable_state=unstable` and the approved base SHA. The release worktree is clean and tracks the exact published branch. The original checkout remains on its initial branch with all pre-existing uncommitted paths preserved; the four corrected Go files have the same content hashes as the published worktree copies. The post-commit diff and secret scan passed. No historical migration, frontend source, Dockerfile, Render blueprint, CI workflow or environment configuration change entered the PR. The public-repository evidence scan found zero matching invitation tokens, signed links, credential URLs, emails or profile UUIDs in the four reviewed Phase 6 evidence documents. The release copies use only the synthetic participant aliases.
+
+| GitHub check on this PR head | Final observed result |
+|---|---|
+| [CI / foundation](https://github.com/udeshanand/PromiseLedger/actions/runs/50003091041) | **SUCCESS**, started 07:42:23 UTC and completed 07:44:14 UTC. PostgreSQL migration/RLS tests, protected SQL checksums, Go formatting/tests/vet/build, frontend lint/typecheck/tests/build, Mermaid render and repository secret scan each reported success. Setup and cleanup steps also succeeded. |
+| Vercel Preview Comments | **SUCCESS**. |
+| Vercel commit status | **FAILURE**. GitHub reported that the integrated deployment failed. The provider's private logs and deployment dashboard were outside the authorization, so the failure cause and actual deployment environment remain unverified. |
+
+GitHub reported `main` as unprotected and returned an empty list of active branch rules. No enforced required-check rule was observed. All repository Foundation CI checks completed successfully; the separate Vercel failure remains an unresolved release issue and the PR remains draft. GitHub returned no deployment records for the release head, so no deployment environment or successful production activation can be inferred. The branch targets the non-production review context documented above. No Vercel or Render deployment was directly initiated or retried, no private logs were inspected, and no hosted data was accessed. The operator must decide whether to authorize Vercel investigation or explicitly accept its failed status before a new merge decision. The approved main reference remained `acb297e5ad158173dd5035941aac3d8f18895b7a` after publication. Merge and production deployment remain gated, and checkpoint A is still failed pending hosted verification.
+
+This publication-result section is recorded in the original working checkout after CI completion. The published branch retains the reviewed two-commit history used for the completed CI run.
+
+## Final release authorization and pre-merge verification
+
+The operator reported correcting the missing Preview scope for `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in Vercel and redeploying the failed Preview. The operator authorized merging PR #4 only after successful checks and confirmation of the production auto-deployment boundary. Hosting administration and production deployment remain outside the current authorization.
+
+Read-only GitHub verification on 17 December confirmed the following:
+
+| Release check | Observed result |
+|---|---|
+| PR base and candidate | Draft [PR #4](https://github.com/udeshanand/PromiseLedger/pull/4) targets `main`, base and live main remain `acb297e5ad158173dd5035941aac3d8f18895b7a`; head remains `e3124f7bc417c7394841757f4796402df2e04479`. |
+| Commits and mergeability | Exactly the previously reviewed two commits and 11 file paths. GitHub reports mergeable `true` and `mergeable_state=clean`. |
+| Foundation CI | [Run 50003091041](https://github.com/udeshanand/PromiseLedger/actions/runs/50003091041) remains completed successfully on the reviewed head. |
+| Vercel | `Vercel` commit status changed to `success` / `Deployment has completed` at `08:21:22 UTC` on the same head. `Vercel Preview Comments` also succeeded. This verifies the GitHub-visible provider status. The remediation cause is operator-reported; Vercel hosting administration and deployment logs were not accessed. |
+| File scope | Four reviewed Go files and seven documentation files only. No migration, frontend source, deployment configuration or CI workflow changes. Isolated release worktree remains clean. |
+| Automatic production deployment | Render's repository blueprint declares `autoDeployTrigger: "off"`. Previous operator-confirmed Vercel production branch is `main`; its Git integration automatically deploys changes merged to the production branch under default behavior, documented in [Vercel's Git deployment documentation](https://vercel.com/docs/git#production-branch). The repository has no Vercel Git auto-deployment override. Current live hosting settings are unverified because hosting dashboard access is prohibited. |
+
+The prior Vercel status failure is resolved. The conditional merge authorization is paused at the production auto-deployment boundary. The operator must confirm that production auto-deployment for `main` is disabled and Render auto-deploy stays off, or explicitly authorize the Vercel production deployment that would follow merging. No PR ready-for-review transition, merge, production deployment or hosted workflow action was performed pending that decision. Post-merge CI and a merged SHA cannot be recorded until a merge is authorized and completed.
+
+## Subsequent operator merge, deployment and hosted verification
+
+The operator reported manually merging [PR #4](https://github.com/udeshanand/PromiseLedger/pull/4) and deploying Render. GitHub independently confirmed the PR merged at 08:27:16 UTC, with live `main` at `38ab3706c35fa4443b6fcb3dc0ff6719fdd3e82b`. Its tree `eabb3c73c377a62e50127f92bf379b1d2b7196a0` exactly equals the reviewed release candidate tree. The expected 11 file paths were the entire diff from rollback `acb297e5ad158173dd5035941aac3d8f18895b7a`. [Post-merge Foundation CI run 50010206844](https://github.com/udeshanand/PromiseLedger/actions/runs/50010206844) passed all reported steps and the merged Vercel status was successful. The operator confirmed both Render Live / Deploy succeeded and Vercel Production Ready / Current at the exact merged SHA. The R3 public integration smoke passed. No additional merge or deployment was initiated by the agent.
+
+Under the separate R3 authorization, the preserved hosted agreement successfully proposed the saved UTC terms and activated bilaterally at revision 5. Both members displayed two pending obligations with the expected UTC deadlines. Checkpoint A remains failed due to a remaining CLIENT UI role-control defect: Provider submission forms appeared in the CLIENT view. Preserve the active fixture and obtain separate authorization for focused correction and hosted verification before checkpoint B. [R3 hosted results](two-party-workflow-checkpoint-a.md#phase-6b3-a-r3-hosted-retest--release-and-public-smoke)
