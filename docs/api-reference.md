@@ -45,17 +45,19 @@ Invitation links use `/invites#token=…`. The backend derives the token with a 
 | `POST /obligations/{id}/evidence` | Provider uploads multipart `file` (PDF, DOCX, JPEG, PNG or plain text, up to 10 MiB). Returns a staged private evidence ID. |
 | `GET /evidence/{id}/download` | Current member receives `url` and `expires_in_seconds` of 60. |
 | `POST /obligations/{id}/payments` | Client reports `amount_minor`, `currency` and `reference`. |
-| `POST /payments/{id}/confirm` | Provider submits `decision` of `CONFIRM` or `DISPUTE`. |
-| `POST /payments/{id}/corrections` | Either member requests a linked replacement for a disputed original using `amount_minor`, `currency` and `reference`. |
-| `POST /payments/{id}/correction-approvals` | Either member approves the replacement’s exact `content_hash`. The first approval leaves it pending; both approvals move it to `REPORTED`. |
+| `POST /payments/{id}/confirm` | Provider submits `decision` of `CONFIRM` or `DISPUTE` for a reported payment on an active agreement. |
+| `POST /payments/{id}/corrections` | Either member requests a linked replacement for a disputed original on an active agreement using `amount_minor`, `currency` and `reference`. |
+| `POST /payments/{id}/correction-approvals` | Either member approves the replacement’s exact `content_hash` on an active agreement. The first approval leaves it pending; both approvals move it to `REPORTED`. |
 | `POST /agreements/{id}/amendments` | Member proposes replacement `terms` with `expected_revision`. The current active version remains in force. |
 | `POST /amendments/{id}/approve` | Member approves the exact `content_hash` and `expected_revision`. |
-| `POST /amendments/{id}/withdraw` | Proposer withdraws the open amendment. |
+| `POST /amendments/{id}/withdraw` | Proposer withdraws the open amendment on an active agreement. |
 | `POST /agreements/{id}/close` | Member votes to close with `expected_revision`. Both votes and settlement are required to complete. |
 | `GET /agreements/{id}/activity` | Member reads up to 100 events, with an optional `cursor` and returned `next_cursor`. |
 | `GET /agreements/{id}/report` | Member reads printable HTML. Add `?download=1` for an attachment. Use browser print to export to PDF. |
 
 Closure, corrections and amendments preserve immutable historical records. Only confirmed payments count, and a confirmation cannot exceed the obligation’s approved total. An amendment applies only to untouched pending obligations and supersedes removed terms. The report excludes private AI results, credentials and unrelated personal data. General-purpose disputes and server-side PDF rendering are deferred. [Transaction diagrams](workflows.md#creation-amendment-correction-and-evidence-transactions)
+
+Payment confirmation, dispute, correction creation and correction approval check `ACTIVE` under the same agreement-row lock used for closure. New payment commands on a completed agreement return HTTP 409 after membership and role checks. An exact replay of a previously successful payment confirmation, dispute, correction creation or correction approval within its idempotency window returns the stored response without repeating the mutation. A confirmed replacement settles its disputed original for closure while preserving the original record.
 
 ## Private documents and AI
 

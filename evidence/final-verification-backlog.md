@@ -1,4 +1,16 @@
-# Consolidated final verification backlog — updated 2026-12-14
+# Consolidated final verification backlog — updated 2026-12-19
+
+## Phase 6B.3-A-R6 release preparation — 2026-12-19
+
+- R5 local results are accepted. Prepare the reviewed source/evidence candidate from the verified main baseline and monitor CI on its dedicated draft PR. Merge, deployment and read-only hosted checkpoint A re-verification remain separately gated. [Release preparation](phase-6/security-execution-release-preparation.md)
+
+## Phase 6B.3-A-R5 local remediation — 2026-12-19
+
+- The operator authorized targeted backend terminal-state and frontend execution-control correction. The local PostgreSQL owner and restricted runtime verified new correction denial for both roles after bilateral closure, exact idempotent replay with unchanged stored history, and both final-closure/correction race outcomes. Frontend role and state regressions, production build and full local Go/migration suites passed. Review and authorize the release separately, then reverify the preserved ACTIVE revision 5 fixture with the read-only amount, deadline, membership and role-control procedure. Checkpoint A remains failed until hosted re-verification; B remains gated. [R5 remediation evidence](phase-6/targeted-security-execution-remediation.md)
+
+## Phase 6B.3-A-R4 execution-control investigation — 2026-12-19
+
+- The pending CLIENT submission form was reproduced locally. An isolated authenticated CLIENT submission returned 403 with no persisted submission, linkage, state or audit change; the corresponding PROVIDER submission and CLIENT revision/acceptance workflow succeeded. A separate completed-agreement payment correction returned 201 and persisted a pending correction record, contradicting bilateral closure settlement. R4 stopped at the security authorization gate before production source edits. Authorize the targeted backend state remediation and completion of UI corrections before release. The original active fixture is preserved; read-only hosted amount reconciliation and role-control verification remain pending. [R4 audit and regression results](phase-6/execution-control-authorization-remediation.md)
 
 ## Phase 5 production deployment preparation — 2026-12-14
 
