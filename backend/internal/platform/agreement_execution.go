@@ -628,8 +628,7 @@ func (s *Server) confirmPayment(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, invalid("Decision must be CONFIRM or DISPUTE."))
 		return
 	}
-	var out map[string]any
-	_, err = s.transactWrite(r, p.UserID, "payment.confirm:"+id, in, func(tx pgx.Tx) (any, error) {
+	response, err := s.transactWrite(r, p.UserID, "payment.confirm:"+id, in, func(tx pgx.Tx) (any, error) {
 		var aid, oid, state, party string
 		e := tx.QueryRow(r.Context(), `SELECT p.agreement_id::text,p.obligation_id::text,p.state,m.party FROM public.payments p JOIN public.memberships m ON m.agreement_id=p.agreement_id AND m.user_id=$2 WHERE p.id=$1 FOR UPDATE OF p`, id, p.UserID).Scan(&aid, &oid, &state, &party)
 		if errors.Is(e, pgx.ErrNoRows) {
@@ -647,6 +646,15 @@ func (s *Server) confirmPayment(w http.ResponseWriter, r *http.Request) {
 		var amount, cap, confirmed int64
 		if e = tx.QueryRow(r.Context(), `SELECT p.amount_minor,t.amount_minor FROM public.payments p JOIN public.obligations o ON o.id=p.obligation_id JOIN public.terms t ON t.id=o.term_id WHERE p.id=$1 FOR UPDATE OF o`, id).Scan(&amount, &cap); e != nil {
 			return nil, e
+		}
+		// Lock the agreement after the obligation, as in other obligation writes.
+		// Closure uses this same agreement lock before checking settlement.
+		a, e := locked(r.Context(), tx, aid, p.UserID)
+		if e != nil {
+			return nil, e
+		}
+		if a.State != "ACTIVE" {
+			return nil, conflict("Payments can be confirmed or disputed only on active agreements.")
 		}
 		if e = tx.QueryRow(r.Context(), `SELECT COALESCE(sum(amount_minor),0) FROM public.payments WHERE obligation_id=$1 AND state='CONFIRMED'`, oid).Scan(&confirmed); e != nil {
 			return nil, e
@@ -675,14 +683,13 @@ func (s *Server) confirmPayment(w http.ResponseWriter, r *http.Request) {
 		if e = s.event(r, tx, aid, p.UserID, action, "payment", id); e != nil {
 			return nil, e
 		}
-		out = map[string]any{"id": id, "state": next}
-		return out, nil
+		return map[string]any{"id": id, "state": next}, nil
 	})
 	if err != nil {
 		s.fail(w, r, err)
 		return
 	}
-	writeJSON(w, 200, out)
+	writeJSON(w, 200, response)
 }
 
 func (s *Server) createCorrection(w http.ResponseWriter, r *http.Request) {
@@ -709,8 +716,7 @@ func (s *Server) createCorrection(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, invalid("Correction amount, currency or reference is invalid."))
 		return
 	}
-	var out map[string]any
-	_, err = s.transactWrite(r, p.UserID, "payment.correction:"+original, in, func(tx pgx.Tx) (any, error) {
+	response, err := s.transactWrite(r, p.UserID, "payment.correction:"+original, in, func(tx pgx.Tx) (any, error) {
 		var aid, oid, state, party string
 		e := tx.QueryRow(r.Context(), `SELECT p.agreement_id::text,p.obligation_id::text,p.state,m.party FROM public.payments p JOIN public.memberships m ON m.agreement_id=p.agreement_id AND m.user_id=$2 WHERE p.id=$1 FOR UPDATE OF p`, original, p.UserID).Scan(&aid, &oid, &state, &party)
 		if errors.Is(e, pgx.ErrNoRows) {
@@ -721,6 +727,14 @@ func (s *Server) createCorrection(w http.ResponseWriter, r *http.Request) {
 		}
 		if state != "DISPUTED" {
 			return nil, conflict("Only disputed payments can be corrected.")
+		}
+		// Serialize the eligibility check and insertion with bilateral closure.
+		a, e := locked(r.Context(), tx, aid, p.UserID)
+		if e != nil {
+			return nil, e
+		}
+		if a.State != "ACTIVE" {
+			return nil, conflict("Payment corrections require an active agreement.")
 		}
 		var currency string
 		if e = tx.QueryRow(r.Context(), `SELECT t.currency FROM public.obligations o JOIN public.terms t ON t.id=o.term_id WHERE o.id=$1`, oid).Scan(&currency); e != nil {
@@ -751,14 +765,13 @@ func (s *Server) createCorrection(w http.ResponseWriter, r *http.Request) {
 		if e = s.event(r, tx, aid, p.UserID, "payment.correction_proposed", "payment", id); e != nil {
 			return nil, e
 		}
-		out = map[string]any{"id": id, "state": "PENDING_CORRECTION_APPROVAL", "content_hash": hex.EncodeToString(requestHash[:])}
-		return out, nil
+		return map[string]any{"id": id, "state": "PENDING_CORRECTION_APPROVAL", "content_hash": hex.EncodeToString(requestHash[:])}, nil
 	})
 	if err != nil {
 		s.fail(w, r, err)
 		return
 	}
-	writeJSON(w, 201, out)
+	writeJSON(w, 201, response)
 }
 func mustJSON(v any) []byte { b, _ := json.Marshal(v); return b }
 func (s *Server) approveCorrection(w http.ResponseWriter, r *http.Request) {
@@ -784,8 +797,7 @@ func (s *Server) approveCorrection(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, invalid("Correction hash is invalid."))
 		return
 	}
-	var out map[string]any
-	_, err = s.transactWrite(r, p.UserID, "payment.correction.approve:"+id, in, func(tx pgx.Tx) (any, error) {
+	response, err := s.transactWrite(r, p.UserID, "payment.correction.approve:"+id, in, func(tx pgx.Tx) (any, error) {
 		var aid, state string
 		var expected []byte
 		e := tx.QueryRow(r.Context(), `SELECT p.agreement_id::text,p.state,p.correction_request_hash FROM public.payments p JOIN public.memberships m ON m.agreement_id=p.agreement_id AND m.user_id=$2 WHERE p.id=$1 FOR UPDATE OF p`, id, p.UserID).Scan(&aid, &state, &expected)
@@ -797,6 +809,13 @@ func (s *Server) approveCorrection(w http.ResponseWriter, r *http.Request) {
 		}
 		if state != "PENDING_CORRECTION_APPROVAL" || !equalBytes(expected, provided) {
 			return nil, conflict("Correction changed or is no longer open.")
+		}
+		a, e := locked(r.Context(), tx, aid, p.UserID)
+		if e != nil {
+			return nil, e
+		}
+		if a.State != "ACTIVE" {
+			return nil, conflict("Payment correction approvals require an active agreement.")
 		}
 		var alreadyApproved bool
 		if e = tx.QueryRow(r.Context(), `SELECT EXISTS(SELECT 1 FROM public.correction_approvals WHERE payment_id=$1 AND user_id=$2)`, id, p.UserID).Scan(&alreadyApproved); e != nil {
@@ -821,14 +840,13 @@ func (s *Server) approveCorrection(w http.ResponseWriter, r *http.Request) {
 		if e = s.event(r, tx, aid, p.UserID, "payment.correction_approved", "payment", id); e != nil {
 			return nil, e
 		}
-		out = map[string]any{"id": id, "approved_parties": count, "state": map[bool]string{true: "REPORTED", false: "PENDING_CORRECTION_APPROVAL"}[count == 2]}
-		return out, nil
+		return map[string]any{"id": id, "approved_parties": count, "state": map[bool]string{true: "REPORTED", false: "PENDING_CORRECTION_APPROVAL"}[count == 2]}, nil
 	})
 	if err != nil {
 		s.fail(w, r, err)
 		return
 	}
-	writeJSON(w, 200, out)
+	writeJSON(w, 200, response)
 }
 func equalBytes(a, b []byte) bool {
 	if len(a) != len(b) {
@@ -1091,7 +1109,8 @@ func (s *Server) withdrawAmendment(w http.ResponseWriter, r *http.Request) {
 		if e != nil {
 			return nil, e
 		}
-		if _, e = member(r.Context(), tx, aid, p.UserID); e != nil {
+		a, e := locked(r.Context(), tx, aid, p.UserID)
+		if e != nil {
 			return nil, e
 		}
 		if author != p.UserID {
@@ -1099,6 +1118,9 @@ func (s *Server) withdrawAmendment(w http.ResponseWriter, r *http.Request) {
 		}
 		if state != "PROPOSED" {
 			return nil, conflict("Amendment is no longer open.")
+		}
+		if a.State != "ACTIVE" {
+			return nil, conflict("Amendment withdrawal requires an active agreement.")
 		}
 		if _, e = tx.Exec(r.Context(), `UPDATE public.versions SET state='WITHDRAWN' WHERE id=$1`, vid); e != nil {
 			return nil, e
