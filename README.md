@@ -30,7 +30,17 @@ From `backend/`, run `go test ./...`, `go vet ./...` and `go build ./...`. Integ
 
 ## Deployment status
 
-The operator confirmed the synthetic hosted Render and Vercel services at revision `38ab3706c35fa4443b6fcb3dc0ff6719fdd3e82b`. R3 verified UTC proposal and bilateral agreement activation, then checkpoint A stopped on a role-control defect. R5 corrected the frontend execution controls and backend terminal payment-correction authorization locally. The release candidate awaits separate merge and deployment authorization, followed by read-only hosted checkpoint A verification. Checkpoint B stays gated. The approved manual-first provider configuration remains in force. Real-user privacy, independent recovery, TLS and SMTP verification, live provider and broader evidence-publication gates remain documented in the verification records. [R3 hosted evidence](evidence/phase-6/two-party-workflow-checkpoint-a.md) · [R5 local remediation](evidence/phase-6/targeted-security-execution-remediation.md) · [Deployment gates](docs/deployment.md#phase-6-checklist-and-rollback)
+The approved synthetic hosted release is 6a3198bb9176e8e1a6bd27d5816e9987b664389a. The manual-first provider configuration and the documented real-user, recovery and publication gates remain applicable.
+
+The operator authorized R5 local remediation of both issues. The terminal-state guard and frontend execution-control corrections passed the focused and full local verification, including the concurrent closure/correction regression under the restricted runtime. R6 verified the release candidate; the operator merged PR #5 and deployed both services. R7 confirms the deployed release and read-only Checkpoint A; hosted terminal-state mutation enforcement has yet to be exercised. [R5 remediation](evidence/phase-6/targeted-security-execution-remediation.md) · [R6 release](evidence/phase-6/security-execution-release-preparation.md) · [R7 evidence](evidence/phase-6/post-deployment-checkpoint-a.md)
+
+The operator subsequently authorized Checkpoint B, which passed. Both isolated members verified evidence downloads, work revision and acceptance, and one simulated 800000-paise payment confirmation. A separate unused link was rejected on first access after its 60-second expiry. The original active version and the untouched second obligation remain preserved. Checkpoint C requires separate authorization. [Checkpoint B evidence](evidence/phase-6/two-party-workflow-checkpoint-b.md)
+
+The subsequent combined C/D/terminal acceptance stopped at Checkpoint C. A PROVIDER amendment was persisted, but both member views omit the proposed version and its approval controls. Both reports reconcile the original active terms and the proposed amendment, with A-PRIMARY ACTIVE revision 10 and ₹8,000 confirmed. D and terminal-state security remain unverified. Preserve the existing proposal pending separately authorized remediation. [Combined acceptance report](evidence/phase-6/two-party-workflow-checkpoint-c-d-terminal.md)
+
+The operator authorized R8 local remediation of the amendment read contract. The actual HTTP regression reproduced the hosted defect and passed after remediation, including both member reads, exact approval and historical reconciliation. The frontend and restricted-runtime regressions passed. Commit, release and hosted retest authorization are pending. [R8 remediation](evidence/phase-6/amendment-read-contract-remediation.md)
+
+R9 authorizes release preparation, CI, deployment and scoped Checkpoint C continuation. A-PRIMARY must remain ACTIVE until separately authorized Matrix 13 verification.
 
 ## Documentation
 

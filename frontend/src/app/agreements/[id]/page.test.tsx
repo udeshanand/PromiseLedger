@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import AgreementPage from "./page";
 import type { Version } from "@/lib/promiseledger-api";
 
@@ -23,8 +23,8 @@ const newTerms = [
 beforeEach(() => {
   vi.clearAllMocks();
   versions = [
-    { id: "v1", version_no: 1, parent_id: null, state: "REJECTED", author_id: "synthetic-member", content_hash: "a".repeat(64), canonical_schema_version: 1, terms: oldTerms, approvals: [] },
-    { id: "v2", version_no: 2, parent_id: "v1", state: "ACTIVE", author_id: "other-member", content_hash: "b".repeat(64), canonical_schema_version: 1, terms: newTerms, approvals: ["synthetic-member", "other-member"] },
+    { id: "v1", version_no: 1, parent_id: null, change_type: "INITIAL", state: "REJECTED", author_id: "synthetic-member", content_hash: "a".repeat(64), canonical_schema_version: 1, terms: oldTerms, approvals: [] },
+    { id: "v2", version_no: 2, parent_id: "v1", change_type: "INITIAL", state: "ACTIVE", author_id: "other-member", content_hash: "b".repeat(64), canonical_schema_version: 1, terms: newTerms, approvals: ["synthetic-member", "other-member"] },
   ];
   api.mockImplementation((_session, path) => {
     if (path === "/agreements/synthetic-agreement") return Promise.resolve({ id: "synthetic-agreement", title: "Synthetic comparison", currency: "INR", state: "ACTIVE", revision: 4, created_by: "other-member", party: "CLIENT", active_version_id: "v2" });
@@ -36,7 +36,7 @@ beforeEach(() => {
 });
 
 it("uses amendment actions only for a proposed amendment on an active agreement", async () => {
-  versions.push({ ...versions[1], id: "v3", version_no: 3, parent_id: "v2", state: "PROPOSED", author_id: "other-member", content_hash: "c".repeat(64), approvals: [] });
+  versions.push({ ...versions[1], id: "v3", version_no: 3, parent_id: "v2", change_type: "AMENDMENT", state: "PROPOSED", author_id: "other-member", content_hash: "c".repeat(64), approvals: [] });
   render(<AgreementPage />);
   expect(await screen.findByRole("button", { name: "Approve exact amendment" })).toBeEnabled();
   expect(screen.queryByRole("button", { name: "Approve exact version" })).not.toBeInTheDocument();
@@ -46,12 +46,12 @@ it("uses amendment actions only for a proposed amendment on an active agreement"
 it("shows changed fields plus added, removed, and unchanged terms from adjacent version data", async () => {
   render(<AgreementPage />);
 
-  expect(await screen.findByRole("heading", { name: "Changes from version 1" })).toBeInTheDocument();
-  expect(screen.getByText("changed").parentElement).toHaveTextContent("Description: Old scope → Updated scope");
-  expect(screen.getByText("changed").parentElement).toHaveTextContent("Acceptance criteria: Old criterion → New criterion");
-  expect(screen.getByText("changed").parentElement).toHaveTextContent("Amount: ₹100.00 → ₹250.00");
-  expect(screen.getByText("changed").parentElement).toHaveTextContent("Review days: 2 → 4");
-  expect(screen.getByText("kept").parentElement).toHaveTextContent("Unchanged");
-  expect(screen.getByText("added").parentElement).toHaveTextContent("Added");
-  expect(screen.getByText("removed").parentElement).toHaveTextContent("Removed");
+  const comparison = within(await screen.findByRole("region", { name: "Changes from version 1" }));
+  expect(comparison.getByText("changed").parentElement).toHaveTextContent("Description: Old scope → Updated scope");
+  expect(comparison.getByText("changed").parentElement).toHaveTextContent("Acceptance criteria: Old criterion → New criterion");
+  expect(comparison.getByText("changed").parentElement).toHaveTextContent("Amount: ₹100.00 → ₹250.00");
+  expect(comparison.getByText("changed").parentElement).toHaveTextContent("Review days: 2 → 4");
+  expect(comparison.getByText("kept").parentElement).toHaveTextContent("Unchanged");
+  expect(comparison.getByText("added").parentElement).toHaveTextContent("Added");
+  expect(comparison.getByText("removed").parentElement).toHaveTextContent("Removed");
 });

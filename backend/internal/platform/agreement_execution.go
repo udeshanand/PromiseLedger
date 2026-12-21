@@ -895,6 +895,13 @@ func (s *Server) createAmendment(w http.ResponseWriter, r *http.Request) {
 		if a.Revision != in.ExpectedRevision {
 			return nil, conflict("Agreement changed. Refresh and retry.")
 		}
+		var openAmendment bool
+		if e = tx.QueryRow(r.Context(), `SELECT EXISTS(SELECT 1 FROM public.versions WHERE agreement_id=$1 AND change_type='AMENDMENT' AND state IN ('DRAFT','PROPOSED'))`, aid).Scan(&openAmendment); e != nil {
+			return nil, e
+		}
+		if openAmendment {
+			return nil, conflict("An amendment is already open.")
+		}
 		var client, provider string
 		rows, e := tx.Query(r.Context(), `SELECT user_id::text,party FROM public.memberships WHERE agreement_id=$1`, aid)
 		if e != nil {
