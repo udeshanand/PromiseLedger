@@ -23,7 +23,7 @@ beforeEach(() => {
     if (path.endsWith("/ai/runs")) return Promise.resolve(result);
     if (path.endsWith("/ai")) return Promise.resolve({ enabled: true });
     if (method === "PUT") return Promise.resolve({ revision: 2 });
-    if (path.endsWith("/versions")) return Promise.resolve([{ id: "draft-a", version_no: 1, state: "DRAFT", terms: fixture.draft, approvals: [] }]);
+    if (path.endsWith("/versions")) return Promise.resolve([{ id: "draft-a", version_no: 1, change_type: "INITIAL", state: "DRAFT", terms: fixture.draft, approvals: [] }]);
     return Promise.resolve({ id: fixture.agreement, title: "Synthetic agreement", state: "DRAFT", revision: 1, party: "CLIENT", created_by: "other" });
   });
 });

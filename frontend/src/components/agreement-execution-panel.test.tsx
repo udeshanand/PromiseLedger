@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { ExecutionPanel } from "./agreement-execution-panel";
 import type { Obligation, Payment, Submission, Version } from "@/lib/promiseledger-api";
@@ -22,8 +22,8 @@ const obligation: Obligation = {
   submissions: [{ id: "submission-1", revision_no: 1, author_id: "provider-member", note: "First draft", submitted_at: "2026-12-02T00:00:00Z", decision: null, reason: "", evidence: [] }],
 };
 
-const activeVersion: Version = { id: "version-1", version_no: 1, parent_id: null, state: "ACTIVE", author_id: "other", content_hash: "a".repeat(64), canonical_schema_version: 1, terms: [], approvals: [] };
-const amendment: Version = { ...activeVersion, id: "version-2", parent_id: "version-1", version_no: 2, state: "PROPOSED", author_id: "current-member" };
+const activeVersion: Version = { id: "version-1", version_no: 1, parent_id: null, change_type: "INITIAL", state: "ACTIVE", author_id: "other", content_hash: "a".repeat(64), canonical_schema_version: 1, terms: [], approvals: [] };
+const amendment: Version = { ...activeVersion, id: "version-2", parent_id: "version-1", version_no: 2, change_type: "AMENDMENT", state: "PROPOSED", author_id: "current-member" };
 const payment: Payment = { id: "payment-1", amount_minor: 2500, currency: "INR", reference: "Synthetic payment", state: "REPORTED", replacement_of_payment_id: null, created_at: "2026-12-02T00:00:00Z", correction_request_hash: null };
 const disputed = { ...payment, state: "DISPUTED" };
 const replacement = { ...payment, id: "payment-2", reference: "Synthetic replacement", replacement_of_payment_id: payment.id, correction_request_hash: "c".repeat(64) };
@@ -188,6 +188,42 @@ it("allows the proposer to withdraw and prevents duplicate amendment approval", 
   render(<ExecutionPanel agreementId="agreement-1" />);
   expect(await screen.findByRole("button", { name: "Withdraw" })).toBeEnabled();
   expect(screen.queryByRole("button", { name: "Approve exact amendment" })).not.toBeInTheDocument();
+});
+
+it.each(["CLIENT", "PROVIDER"])("shows exact persisted amendment terms and approval for %s after refresh", async (role) => {
+  party = role;
+  const originalTerm = { stable_term_key: "DELIVERABLE-2", description: "Final delivery", acceptance_criteria: ["Review final work"], due_at: "2027-01-15T12:00:00Z", amount_minor: 1200000, review_days: 2, payment_due_days: 3 };
+  const changedTerm = { ...originalTerm, due_at: "2027-01-22T12:00:00Z" };
+  versions = [{ ...activeVersion, terms: [originalTerm] }, { ...amendment, terms: [changedTerm], author_id: role === "PROVIDER" ? memberId! : "provider-member", content_hash: "b".repeat(64) }];
+  const { rerender } = render(<ExecutionPanel key="proposal" agreementId="agreement-1" />);
+  expect(await screen.findByRole("button", { name: "Approve exact amendment" })).toBeEnabled();
+  expect(screen.queryByRole("button", { name: "Propose amendment" })).not.toBeInTheDocument();
+  const comparison = within(screen.getByRole("region", { name: "Changes awaiting approval" }));
+  expect(comparison.getByText(/2027-01-15T12:00:00Z/)).toBeInTheDocument();
+  expect(comparison.getByText(/2027-01-22T12:00:00Z/)).toBeInTheDocument();
+  expect(comparison.getAllByText("Review final work")).toHaveLength(2);
+  if (role === "PROVIDER") expect(screen.getByRole("button", { name: "Withdraw" })).toBeEnabled();
+  else expect(screen.queryByRole("button", { name: "Withdraw" })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Approve exact amendment" }));
+  await waitFor(() => expect(api).toHaveBeenCalledWith(expect.anything(), "/amendments/version-2/approve", "POST", { content_hash: "b".repeat(64), expected_revision: 3 }));
+  versions = [versions[0], { ...versions[1], approvals: [memberId!] }];
+  rerender(<ExecutionPanel key="one-approval" agreementId="agreement-1" />);
+  expect(await screen.findByText("1 of 2 approvals")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Approve exact amendment" })).not.toBeInTheDocument();
+  activeVersionId = amendment.id;
+  versions = [{ ...versions[0], state: "SUPERSEDED" }, { ...versions[1], state: "ACTIVE", approvals: [memberId!, "other-member"] }, { ...amendment, id: "version-3", version_no: 3, state: "WITHDRAWN", parent_id: amendment.id }];
+  rerender(<ExecutionPanel key="activated" agreementId="agreement-1" />);
+  expect(await screen.findByRole("button", { name: "Propose amendment" })).toBeEnabled();
+  expect(screen.queryByRole("button", { name: "Approve exact amendment" })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Propose amendment" }));
+  expect(screen.getByLabelText("Due date (UTC)")).toHaveValue("2027-01-22T12:00");
+  activeVersionId = "version-4";
+  versions = [versions[0], { ...versions[1], state: "SUPERSEDED" }, versions[2], { ...versions[1], id: activeVersionId, version_no: 4, parent_id: amendment.id }];
+  rerender(<ExecutionPanel key="later-activation" agreementId="agreement-1" />);
+  expect(await screen.findByRole("button", { name: "Propose amendment" })).toBeEnabled();
+  expect(screen.queryByRole("button", { name: "Approve exact amendment" })).not.toBeInTheDocument();
+  expect(screen.getByText("Version 2 · amendment · superseded")).toBeInTheDocument();
+  expect(screen.getByText("Version 3 · amendment · withdrawn")).toBeInTheDocument();
 });
 
 it("requires a resolved active version for amendment and closure", async () => {

@@ -2,7 +2,7 @@ import type { Session } from "@supabase/supabase-js";
 
 export type Agreement = { id: string; title: string; currency: string; state: string; revision: number; created_by: string; party: "CLIENT" | "PROVIDER"; active_version_id: string | null };
 export type Term = { stable_term_key: string; description: string; acceptance_criteria: string[]; due_at: string | null; review_days: number; payment_due_days: number; amount_minor: number };
-export type Version = { id: string; version_no: number; parent_id: string | null; state: string; author_id: string; content_hash: string | null; canonical_schema_version: number; terms: Term[]; approvals: string[] };
+export type Version = { id: string; version_no: number; parent_id: string | null; change_type: "INITIAL" | "AMENDMENT"; state: string; author_id: string; content_hash: string | null; canonical_schema_version: number; terms: Term[]; approvals: string[] };
 export type Evidence = { id: string; filename: string; media_type: string; size_bytes: number; uploaded_at: string };
 export type Submission = { id: string; revision_no: number; author_id: string; note: string; submitted_at: string; decision: "ACCEPTED" | "REVISION_REQUESTED" | null; reason: string; evidence: Evidence[] };
 export type Payment = { id: string; amount_minor: number; currency: string; reference: string; state: string; replacement_of_payment_id: string | null; created_at: string; correction_request_hash: string | null };

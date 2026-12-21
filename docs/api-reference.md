@@ -19,7 +19,7 @@ The registered Go routes are listed below. Health paths are public and unversion
 | `POST /agreements/{id}/invites` | Creator supplies `email` and opposite `party`. The API returns the expiring token for the fragment link. |
 | `DELETE /agreements/{id}/invites/{invite_id}` | Creator revokes a pending invitation, returning 204. |
 | `POST /invites/redeem` | Invitee submits `token`. Current confirmed Auth email and verified JWT identity must match the invitation. |
-| `GET /agreements/{id}/versions` | Member lists initial versions and terms. |
+| `GET /agreements/{id}/versions` | Member lists all initial and amendment versions, ordered by `version_no`, with `change_type`, parent, state, exact terms, immutable content hash, canonical schema version, author and approving member IDs. Initial-negotiation mutation routes remain restricted to initial versions. |
 | `POST /agreements/{id}/versions` | Member creates a replacement draft from the latest proposed parent using `parent_id`, `terms` and `expected_revision`. |
 | `PUT /agreements/{id}/versions/{version_id}` | Member edits an existing draft using `terms` and `expected_revision`. |
 | `POST /agreements/{id}/versions/{version_id}/propose` | Member freezes schema version 1 and its content hash using `expected_revision`. |

@@ -49,7 +49,7 @@ function AgreementWorkspace({ id, auth }: { id: string; auth: ReturnType<typeof 
     const [a, v] = await Promise.all([api<Agreement>(session, `/agreements/${id}`), api<Version[]>(session, `/agreements/${id}/versions`)]);
     setAgreement(a); setVersions(v); setReady(true);
     if (a.created_by === session.user.id) setPendingInvites(await api(session, `/agreements/${id}/invites`));
-    const draft = v.find((item) => item.state === "DRAFT");
+    const draft = v.find((item) => item.change_type === "INITIAL" && item.state === "DRAFT");
     if (draft) setTerms(draft.terms.length ? draft.terms : [emptyTerm()]);
   }, [id, session]);
 
@@ -58,7 +58,7 @@ function AgreementWorkspace({ id, auth }: { id: string; auth: ReturnType<typeof 
     if (!session) { router.replace("/login"); return; }
     let active = true;
     void Promise.all([api<Agreement>(session, `/agreements/${id}`), api<Version[]>(session, `/agreements/${id}/versions`)])
-      .then(async ([a, v]) => { if (active) { setAgreement(a); setVersions(v); setReady(true); const draft = v.find((item) => item.state === "DRAFT"); if (draft) setTerms(draft.terms.length ? draft.terms : [emptyTerm()]); if (a.created_by === session.user.id) { const invitations = await api<{id:string;email:string;expires_at:string}[]>(session, `/agreements/${id}/invites`); if (active) setPendingInvites(invitations); } } })
+      .then(async ([a, v]) => { if (active) { setAgreement(a); setVersions(v); setReady(true); const draft = v.find((item) => item.change_type === "INITIAL" && item.state === "DRAFT"); if (draft) setTerms(draft.terms.length ? draft.terms : [emptyTerm()]); if (a.created_by === session.user.id) { const invitations = await api<{id:string;email:string;expires_at:string}[]>(session, `/agreements/${id}/invites`); if (active) setPendingInvites(invitations); } } })
       .catch((cause: unknown) => { if (active) { setError(cause instanceof Error ? cause.message : "Agreement could not be loaded."); setReady(true); } });
     return () => { active = false; };
   }, [id, loading, router, session]);
@@ -76,9 +76,11 @@ function AgreementWorkspace({ id, auth }: { id: string; auth: ReturnType<typeof 
     const next = { ...emptyTerm(), ...suggestion };
     setTerms((current) => current.length === 1 && JSON.stringify(current[0]) === JSON.stringify(emptyTerm()) ? [next] : [...current, next]);
   }
-  const latest = versions.at(-1);
-  const draft = !agreement?.active_version_id && (agreement?.state === "DRAFT" || agreement?.state === "NEGOTIATING") ? versions.find((v) => v.state === "DRAFT") : undefined;
-  const proposed = !agreement?.active_version_id && agreement?.state === "NEGOTIATING" ? versions.find((v) => v.state === "PROPOSED") : undefined;
+  const initialVersions = versions.filter((version) => version.change_type === "INITIAL");
+  const latestInitial = initialVersions.at(-1);
+  const latest = !agreement?.active_version_id || agreement.active_version_id === latestInitial?.id ? latestInitial : undefined;
+  const draft = !agreement?.active_version_id && (agreement?.state === "DRAFT" || agreement?.state === "NEGOTIATING") ? initialVersions.find((v) => v.state === "DRAFT") : undefined;
+  const proposed = !agreement?.active_version_id && agreement?.state === "NEGOTIATING" ? initialVersions.find((v) => v.state === "PROPOSED") : undefined;
   const previous = latest?.parent_id ? versions.find((v) => v.id === latest.parent_id) : null;
   if (loading || !ready) return <main className="page-width dashboard"><p role="status">Loading agreement…</p></main>;
   if (!agreement) return <main className="page-width dashboard"><p className="notice notice-warning" role="alert">{error || "Agreement not found."}</p><Link href="/dashboard">Back to dashboard</Link></main>;
@@ -130,6 +132,6 @@ function AgreementWorkspace({ id, auth }: { id: string; auth: ReturnType<typeof 
       {canAct && !proposed.approvals.includes(session!.user.id) && <button className="button button-primary" disabled={busy} onClick={() => void act(() => api(session!, `/agreements/${id}/versions/${proposed.id}/approve`, "POST", { agreement_id: id, version_id: proposed.id, canonical_schema_version: proposed.canonical_schema_version, content_hash: proposed.content_hash, expected_revision: agreement.revision }), "Approval recorded.")}>Approve exact version</button>}
       {canAct && <button className="button" disabled={busy} onClick={() => void act(() => api(session!, `/agreements/${id}/versions`, "POST", { parent_id: proposed.id, expected_revision: agreement.revision, terms: proposed.terms }), "New draft revision created.")}>Create revised draft</button>}
     </section>}
-    {(agreement.state === "ACTIVE" || agreement.state === "COMPLETED") && <ExecutionPanel agreementId={id} />}
+    {(agreement.state === "ACTIVE" || agreement.state === "COMPLETED") && <ExecutionPanel agreementId={id} onAgreementChange={setAgreement} />}
   </main>;
 }

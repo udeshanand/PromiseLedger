@@ -58,6 +58,7 @@ type versionView struct {
 	ID                     string      `json:"id"`
 	VersionNo              int         `json:"version_no"`
 	ParentID               *string     `json:"parent_id"`
+	ChangeType             string      `json:"change_type"`
 	State                  string      `json:"state"`
 	AuthorID               string      `json:"author_id"`
 	ContentHash            *string     `json:"content_hash"`
@@ -659,14 +660,14 @@ func replaceTerms(ctx context.Context, tx pgx.Tx, agreementID, versionID string,
 	return nil
 }
 func readVersions(ctx context.Context, tx pgx.Tx, id string) ([]versionView, error) {
-	rows, err := tx.Query(ctx, `SELECT id::text,version_no,parent_id::text,state,author_id::text,encode(content_hash,'hex'),canonical_schema_version FROM public.versions WHERE agreement_id=$1 AND change_type='INITIAL' ORDER BY version_no`, id)
+	rows, err := tx.Query(ctx, `SELECT id::text,version_no,parent_id::text,change_type,state,author_id::text,encode(content_hash,'hex'),canonical_schema_version FROM public.versions WHERE agreement_id=$1 ORDER BY version_no`, id)
 	if err != nil {
 		return nil, err
 	}
 	versions := make([]versionView, 0)
 	for rows.Next() {
 		var v versionView
-		err = rows.Scan(&v.ID, &v.VersionNo, &v.ParentID, &v.State, &v.AuthorID, &v.ContentHash, &v.CanonicalSchemaVersion)
+		err = rows.Scan(&v.ID, &v.VersionNo, &v.ParentID, &v.ChangeType, &v.State, &v.AuthorID, &v.ContentHash, &v.CanonicalSchemaVersion)
 		if err != nil {
 			rows.Close()
 			return nil, err

@@ -7,7 +7,17 @@ import { api, apiForm, apiHTML, type ActivityEvent, type ActivityPage, type Agre
 const money = (minor: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(minor / 100);
 const formatUTC = (value: string) => new Intl.DateTimeFormat("en-IN", { timeZone: "UTC", year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", timeZoneName: "short" }).format(new Date(value));
 
-export function ExecutionPanel({ agreementId }: { agreementId: string }) {
+function TermDetails({ term }: { term: Term }) {
+  return <div className="stack">
+    <p>{term.description}</p>
+    <ul>{term.acceptance_criteria.map((criterion, index) => <li key={index}>{criterion}</li>)}</ul>
+    <p>Deadline: {term.due_at || "None"}</p>
+    <p>Amount: {money(term.amount_minor)}</p>
+    <p>Review days: {term.review_days} · Payment due days: {term.payment_due_days}</p>
+  </div>;
+}
+
+export function ExecutionPanel({ agreementId, onAgreementChange }: { agreementId: string; onAgreementChange?: (agreement: Agreement) => void }) {
   const { session, loading } = useAuth();
   const [agreement, setAgreement] = useState<Agreement | null>(null);
   const [versions, setVersions] = useState<Version[]>([]);
@@ -35,7 +45,8 @@ export function ExecutionPanel({ agreementId }: { agreementId: string }) {
       api<ActivityPage>(session, `/agreements/${agreementId}/activity`),
     ]);
     setAgreement(a); setObligations(o); setVersions(v); setActivity(events.items); setActivityCursor(events.next_cursor);
-  }, [agreementId, session]);
+    onAgreementChange?.(a);
+  }, [agreementId, session, onAgreementChange]);
 
   useEffect(() => {
     let active = true;
@@ -84,7 +95,7 @@ export function ExecutionPanel({ agreementId }: { agreementId: string }) {
   const canActAsClient = canMutate && agreement.party === "CLIENT";
   const canActAsProvider = canMutate && agreement.party === "PROVIDER";
   const active = versions.find((version) => version.id === agreement.active_version_id && version.state === "ACTIVE");
-  const openAmendment = active && versions.find((version) => version.state === "DRAFT" || version.state === "PROPOSED");
+  const openAmendment = versions.find((version) => version.change_type === "AMENDMENT" && (version.state === "DRAFT" || version.state === "PROPOSED"));
   const pendingAmendment = openAmendment?.state === "PROPOSED" ? openAmendment : undefined;
   const canProposeAmendment = canMutate && !!active && !openAmendment;
   const amendmentOpen = canProposeAmendment && amendmentRevision === agreement.revision;
@@ -126,9 +137,30 @@ export function ExecutionPanel({ agreementId }: { agreementId: string }) {
 
     <section className="dashboard-card stack" aria-labelledby="amendments-title"><div className="section-heading"><div><h3 id="amendments-title">Amendments</h3><p className="muted">The active terms remain in force until both parties approve the same version and hash.</p></div>{canProposeAmendment && <button className="button" type="button" disabled={busy} onClick={() => { setAmendmentTerms(active?.terms.map((term) => ({ ...term })) || []); setAmendmentRevision(amendmentOpen ? null : agreement.revision); }}>{amendmentOpen ? "Close editor" : "Propose amendment"}</button>}</div>
       {pendingAmendment && <div className="record-row"><div><strong>Version {pendingAmendment.version_no} awaiting approval</strong><p className="hash-line">SHA-256: <code>{pendingAmendment.content_hash}</code></p><p>{pendingAmendment.approvals.length} of 2 approvals</p></div>{canMutate && pendingAmendment.parent_id === active?.id && !!pendingAmendment.content_hash && !pendingAmendment.approvals.includes(memberId) && <button className="button button-primary" type="button" disabled={busy} onClick={() => void act(() => api(session, `/amendments/${pendingAmendment.id}/approve`, "POST", { content_hash: pendingAmendment.content_hash, expected_revision: agreement.revision }), "Amendment approval recorded.")}>Approve exact amendment</button>}{canMutate && pendingAmendment.author_id === memberId && <button className="button" type="button" disabled={busy} onClick={() => void act(() => api(session, `/amendments/${pendingAmendment.id}/withdraw`, "POST", {}), "Amendment withdrawn.")}>Withdraw</button>}</div>}
-      {pendingAmendment && active && <div><h4>Changes awaiting approval</h4><ul className="change-list">{pendingAmendment.terms.map((term)=>{const previous=active.terms.find((value)=>value.stable_term_key===term.stable_term_key);const fields=previous?[(previous.description!==term.description?"Description changed":""),(previous.amount_minor!==term.amount_minor?`Amount ${money(previous.amount_minor)} → ${money(term.amount_minor)}`:""),(previous.due_at!==term.due_at?"Deadline changed":"")].filter(Boolean):["Added"];return <li key={term.stable_term_key}><strong>{term.stable_term_key}</strong>: {previous?(fields.length?fields.join("; "):"Unchanged"):fields[0]}</li>;})}{active.terms.filter((term)=>!pendingAmendment.terms.some((next)=>next.stable_term_key===term.stable_term_key)).map((term)=><li key={term.stable_term_key}><strong>{term.stable_term_key}</strong>: Removed</li>)}</ul></div>}
+       {pendingAmendment && active && <section aria-label="Changes awaiting approval" className="stack">
+         <h4>Changes awaiting approval</h4>
+         {Array.from(new Set([...active.terms, ...pendingAmendment.terms].map((term) => term.stable_term_key))).map((key) => {
+           const current = active.terms.find((term) => term.stable_term_key === key);
+           const proposed = pendingAmendment.terms.find((term) => term.stable_term_key === key);
+           return <div key={key} className="term-fieldset stack">
+             <strong>{key}</strong>
+             <div className="field-pair">
+               <div><h4>Current version {active.version_no}</h4>{current ? <TermDetails term={current} /> : <p>New commitment</p>}</div>
+               <div><h4>Proposed version {pendingAmendment.version_no}</h4>{proposed ? <TermDetails term={proposed} /> : <p>Removed commitment</p>}</div>
+             </div>
+           </div>;
+         })}
+       </section>}
       {amendmentOpen && <form className="stack execution-form" onSubmit={(event) => { event.preventDefault(); void act(() => api(session, `/agreements/${agreementId}/amendments`, "POST", { expected_revision: agreement.revision, terms: amendmentTerms }), "Amendment proposed. The active agreement remains unchanged until both approvals."); setAmendmentRevision(null); }}><p>Update descriptions, deadlines, or amounts. Existing work and payment history stays attached to its original terms.</p>{amendmentTerms.map((term,index)=><fieldset className="term-fieldset" key={term.stable_term_key}><legend>{term.stable_term_key}</legend><label htmlFor={`amend-description-${index}`}>Description</label><textarea id={`amend-description-${index}`} value={term.description} onChange={(event)=>setAmendmentTerms((current)=>current.map((value,i)=>i===index?{...value,description:event.target.value}:value))}/><label htmlFor={`amend-due-${index}`}>Due date (UTC)</label><input id={`amend-due-${index}`} type="datetime-local" value={term.due_at?term.due_at.slice(0,16):""} onChange={(event)=>setAmendmentTerms((current)=>current.map((value,i)=>i===index?{...value,due_at:event.target.value?new Date(`${event.target.value}Z`).toISOString():null}:value))}/><label htmlFor={`amend-amount-${index}`}>Amount (INR)</label><input id={`amend-amount-${index}`} type="number" min="0" step="0.01" value={term.amount_minor/100} onChange={(event)=>setAmendmentTerms((current)=>current.map((value,i)=>i===index?{...value,amount_minor:Math.round(Number(event.target.value)*100)}:value))}/><button className="text-link" type="button" onClick={()=>setAmendmentTerms((current)=>current.filter((_,i)=>i!==index))}>Remove commitment</button></fieldset>)}<button className="button" type="button" disabled={amendmentTerms.length>=50} onClick={()=>setAmendmentTerms((current)=>[...current,{stable_term_key:`new-${crypto.randomUUID().slice(0,8)}`,description:"",acceptance_criteria:[],due_at:null,review_days:2,payment_due_days:3,amount_minor:0}])}>Add commitment</button><button className="button button-primary" disabled={busy || amendmentTerms.length===0}>Propose these terms</button></form>}
-      {versions.filter((version) => version.state === "SUPERSEDED" && version.id !== agreement.active_version_id).map((version) => <p className="muted" key={version.id}>Version {version.version_no} was superseded after bilateral approval.</p>)}
+       <section aria-label="Version history" className="stack">
+         <h4>Version history</h4>
+         {versions.filter((version) => version.id !== pendingAmendment?.id).map((version) => <details key={version.id}>
+           <summary>Version {version.version_no} · {version.change_type.toLowerCase()} · {version.state.toLowerCase()}</summary>
+           {version.content_hash && <p className="hash-line">SHA-256: <code>{version.content_hash}</code></p>}
+           <p>{version.approvals.length} of 2 approvals</p>
+           {version.terms.map((term) => <div className="term-fieldset" key={term.stable_term_key}><strong>{term.stable_term_key}</strong><TermDetails term={term} /></div>)}
+         </details>)}
+       </section>
     </section>
 
     <section className="dashboard-card stack" aria-labelledby="closure-title"><h3 id="closure-title">Closure</h3>{agreement.state === "COMPLETED" ? <p role="status">Both parties voted to close this agreement.</p> : <><p className="muted">{eligibleToClose ? "All obligations and payments are settled. Each party must vote to close." : "Closure is available after all obligations, disputes, payments, and amendments are settled."}</p>{canMutate && <button className="button button-primary" type="button" disabled={busy || !eligibleToClose} onClick={() => void act(() => api(session, `/agreements/${agreementId}/close`, "POST", { expected_revision: agreement.revision }), "Closure vote recorded.")}>Vote to close</button>}</>}</section>
