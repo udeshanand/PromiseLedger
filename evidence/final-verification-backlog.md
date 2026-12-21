@@ -1,4 +1,22 @@
-# Consolidated final verification backlog — updated 2026-12-19
+# Consolidated final verification backlog — updated 2026-12-21
+
+## Phase 6B.3-R8 local amendment remediation — 2026-12-21
+
+- **R8 IMPLEMENTED — LOCAL REMEDIATION VERIFIED — COMMIT AUTHORIZATION PENDING.** Actual PostgreSQL HTTP handlers reproduced C's missing V2 before remediation and verified both member reads, immutable history, exact approvals and unchanged denied-request snapshots afterward. Full Go, restricted-runtime, frontend, typecheck and production build passed. Hosted RSK-33 remains open. Preserve A-PRIMARY ACTIVE revision 10 and its existing V2. Resume C from the previously persisted proposal after separately authorized commit/release and independent hosted verification. Matrix 13 remains required before closure. [R8 remediation](phase-6/amendment-read-contract-remediation.md)
+
+## Phase 6B.3-C/D/terminal — 2026-12-21
+
+- **FAILED — REMEDIATION REQUIRED.** The authorized PROVIDER proposed V2 with the approved seven-day second-deadline extension. Both reports show V1 ACTIVE and V2 PROPOSED with matching hashes and preserved history, but both member views omit V2 comparison and approval controls. Source inspection identified the member versions query's `INITIAL` filter. Preserve A-PRIMARY ACTIVE revision 10; correct the member read contract under separate authorization and resume from the existing proposal. D and terminal mutation checks are NOT RUN. The operator requires matrix 13 to be separately authorized and completed before closure. [Combined acceptance report](phase-6/two-party-workflow-checkpoint-c-d-terminal.md)
+
+## Phase 6B.3-B hosted execution and payment — 2026-12-21
+
+- The operator authorized B. Fresh public readiness and both isolated authenticated sessions passed. DELIVERABLE-1 progressed through first submission with synthetic evidence, revision request, second submission with distinct evidence and CLIENT acceptance. Both members downloaded the first file and matched its SHA-256; the corrected file's CLIENT copy matched independently. Both pre-confirmation reports showed one reported 800000-paise payment and zero confirmed amount. PROVIDER confirmed once and both refreshed final reports matched exactly, including 800000 confirmed paise, preserved original V1 hash, two revisions/evidence files, one confirmed payment and zero closure votes. The agreement remains ACTIVE revision 9 and DELIVERABLE-2 remains untouched, PENDING, 1200000 paise. [Checkpoint B evidence](phase-6/two-party-workflow-checkpoint-b.md)
+- **Checkpoint B hosted verification passed; Checkpoint C authorization pending.** The first explicit navigation of a distinct, previously unused 60-second signed URL at 101 seconds after issuance returned structured status code 400 `InvalidJWT` for expiry and no file contents. Do not repeat the completed business operations. Checkpoint C remains separately gated. Broader outsider Storage, wrong-role mutation, approval replay, private workspace and hosted terminal-state mutation coverage remain open. [Acceptance matrix](phase-6/two-party-workflow-acceptance-plan.md)
+
+## Phase 6B.3-A-R7 hosted Checkpoint A — 2026-12-21
+
+- **Checkpoint A hosted verification passed; Checkpoint B authorization pending.** PR #5 merged at `6a3198bb9176e8e1a6bd27d5816e9987b664389a`, matching the approved tree `57ed82f730a486fc19b51ba7f6446fb1419e6cbe`; post-merge Foundation CI passed. Render live deployment metadata and explicit operator-confirmed Vercel production metadata identify that merged release. The 19 December isolated CLIENT and PROVIDER views reconciled A-PRIMARY ACTIVE revision 5, the original approved version/hash and bilateral approvals, exactly two pending obligations, 2000000 paise total at the original UTC deadlines, zero submissions/payments/confirmed amount and the corrected role-specific controls. A 21 December transient Render 502 recovered on bounded retry; final public health, authentication rejection, HTTPS and exact CORS smoke passed. [R7 evidence and executable B procedure](phase-6/post-deployment-checkpoint-a.md)
+- Preserve A-PRIMARY. Begin only with separate B authorization, after a fresh readiness and both-session check. Run matrix 06–08 for DELIVERABLE-1 at 800000 paise; keep DELIVERABLE-2 untouched. The R5 local security evidence remains the terminal-state enforcement evidence. Live terminal-state mutation, wrong-role API writes, approval replay, broader isolation and Storage/private-workspace coverage remain unverified in this read-only retest. [Acceptance matrix](phase-6/two-party-workflow-acceptance-plan.md)
 
 ## Phase 6B.3-A-R6 release preparation — 2026-12-19
 
